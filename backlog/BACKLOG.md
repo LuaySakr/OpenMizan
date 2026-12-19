@@ -9,8 +9,8 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | T03 | SEC EDGAR Adapter, Safe Snapshot Cache, Accounting Normalizer & AAPL Vertical Slice | T02 | high | reasoning | Antigravity Plan+Execute native routing | done | #3 | #17 |
 | T04 | Bilingual React/TS Web App (EN LTR / AR RTL), Demo Bundle & AWS CDK Skeleton | T03 | medium | standard | Antigravity Plan+Execute native routing | done | #4 | #18 |
 | T05 | Contrasting Real US Equity (JPM) & Real ETF Form N-PORT Evaluator | T04 | high | reasoning | Antigravity Plan+Execute native routing | done | #5 | #19 |
-| T06 | US Universe Reconciliation (All Venues + OTC) & Public-Domain FX Adapters | T03 | medium | standard | Antigravity Plan+Execute native routing | in_progress | #6 | — |
-| T07 | Complete Instrument Coverage Matrix & Family Evaluators | T05, T06 | high | reasoning | pending | pending | #7 | — |
+| T06 | US Universe Reconciliation (All Venues + OTC) & Public-Domain FX Adapters | T03 | medium | standard | Antigravity Plan+Execute native routing | done | #6 | #20 |
+| T07 | Complete Instrument Coverage Matrix & Family Evaluators | T05, T06 | high | reasoning | Antigravity Plan+Execute native routing | in_progress | #7 | — |
 | T08 | Auditable Evidence Corrections, Historical As-Of Reproducibility & Permanent Reports | T05, T07 | high | reasoning | pending | pending | #8 | — |
 | T09 | Personal Exclusion Preferences Engine & UI (Strict Isolation from Base Verdict) | T04, T08 | medium | standard | pending | pending | #9 | — |
 | T10 | Independent Fundamental Analysis & Transparent Valuation Engine (FCFF DCF + Comps) | T03, T07 | high | reasoning | pending | pending | #10 | — |

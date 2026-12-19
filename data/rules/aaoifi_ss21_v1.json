@@ -1,0 +1,288 @@
+{
+  "ruleset_id": "aaoifi-ss21",
+  "standard_name": {
+    "en": "AAOIFI Shariah Standard No. 21 (Financial Papers: Shares and Bonds)",
+    "ar": "المعيار الشرعي رقم ٢١ الصادر عن أيوفي (الأوراق المالية: الأسهم والسندات)"
+  },
+  "rule_version": "aaoifi-ss21-2026.1",
+  "edition": "Shariah Standards Edition (referenced via estandards.aaoifi.com; original summary only)",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+  "disclaimer": {
+    "en": "OpenMizan provides transparent, reproducible checks based on dated primary evidence. It does not issue fatwas, Shariah certification, endorsements, or investment advice.",
+    "ar": "يقدّم ميزان المفتوح فحوصات شفافة وقابلة لإعادة الإنتاج بناءً على أدلة مؤرَّخة. ولا يُعدّ فتوى أو شهادة شرعية أو تزكية أو نصيحة استثمارية."
+  },
+  "purification_enabled": true,
+  "purification_prohibited_income_fact": "prohibited_income",
+  "purification_shares_fact": "total_shares_outstanding",
+  "checks": [
+    {
+      "check_id": "ss21_3_4_1a_primary_activity",
+      "clause_id": "3/4/1",
+      "title": {
+        "en": "Primary Business Activity",
+        "ar": "النشاط التجاري الأساسي"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["primary_activity_permissible"],
+      "fact_key": "primary_activity_permissible",
+      "operator": "IS_TRUE",
+      "threshold": true,
+      "symbolic_formula": "primary_activity_permissible == true",
+      "missing_data_policy": "PENDING_REVIEW",
+      "stale_after_days": 450,
+      "implementation_status": "IMPLEMENTED",
+      "requires_verified_fact": true,
+      "source_requirement_note": {
+        "en": "Clause 3/4/1 requires the issuer's primary business activity to be permissible.",
+        "ar": "يشترط البند 3/4/1 أن يكون النشاط الأساسي للشركة مباحاً."
+      },
+      "implementation_choice_note": {
+        "en": "SIC codes and filing keywords are locators only and never prove permissibility without verified evidence.",
+        "ar": "تُستخدم رموز التصنيف الصناعي والكلمات المفتاحية كمؤشرات استدلال فقط ولا تكفي لإثبات الإباحة دون دليل موثق."
+      },
+      "pass_template": {
+        "en": "Verified evidence confirms the primary business activity is permissible.",
+        "ar": "تؤكد الأدلة الموثقة أن النشاط التجاري الأساسي مباح."
+      },
+      "fail_template": {
+        "en": "Verified evidence indicates the primary business activity is prohibited.",
+        "ar": "تشير الأدلة الموثقة إلى أن النشاط التجاري الأساسي غير مباح."
+      },
+      "unknown_template": {
+        "en": "Primary business activity lacks verified review evidence (filing/SIC cue alone is insufficient).",
+        "ar": "يفتقر النشاط التجاري الأساسي إلى مراجعة موثقة (رمز التصنيف أو الإشارة النصية وحدها غير كافية)."
+      },
+      "stale_template": {
+        "en": "Primary business activity evidence is stale beyond the configured age limit.",
+        "ar": "أدلة النشاط التجاري الأساسي قديمة وتجاوزت المدة المسموح بها."
+      }
+    },
+    {
+      "check_id": "ss21_3_4_1b_charter_condition",
+      "clause_id": "3/4/1",
+      "title": {
+        "en": "Corporate Charter / Memorandum Objective",
+        "ar": "شرط عقد التأسيس والنظام الأساسي"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["charter_prohibits_non_compliant_core"],
+      "fact_key": "charter_prohibits_non_compliant_core",
+      "operator": "IS_TRUE",
+      "threshold": true,
+      "symbolic_formula": "charter_prohibits_non_compliant_core == true",
+      "missing_data_policy": "PENDING_REVIEW",
+      "stale_after_days": 730,
+      "implementation_status": "PARTIAL",
+      "requires_verified_fact": true,
+      "source_requirement_note": {
+        "en": "Clause 3/4/1 states the memorandum/articles of association must not state prohibited activities such as dealing in interest, alcohol, pork, or gambling.",
+        "ar": "ينص البند 3/4/1 على ألا ينص النظام الأساسي للشركة على ممارسة أنشطة محرمة مثل التعامل بالفائدة أو الكحول أو الخنزير أو القمار."
+      },
+      "implementation_choice_note": {
+        "en": "Automated charter parsing is not yet implemented; verified human-reviewed charter evidence is required, blocking overall PASS while unverified.",
+        "ar": "التحليل الآلي لعقد التأسيس غير مُنفّذ بعد؛ يلزم دليل موثق راجعه إنسان، ويمنع عدم التحقق صدور حكم اجتياز نهائي."
+      },
+      "pass_template": {
+        "en": "Verified review of corporate charter confirms no prohibited core objective is stated.",
+        "ar": "أكدت المراجعة الموثقة للنظام الأساسي عدم النص على نشاط محرم كغرض أساسي."
+      },
+      "fail_template": {
+        "en": "Corporate charter explicitly states a prohibited core business objective.",
+        "ar": "ينص النظام الأساسي للشركة صراحةً على نشاط محرم كغرض أساسي."
+      },
+      "unknown_template": {
+        "en": "Corporate charter / memorandum of association condition has not yet been verified from primary exhibits.",
+        "ar": "لم يُتحقق بعد من شرط عقد التأسيس أو النظام الأساسي من المرفقات الأولية."
+      },
+      "stale_template": {
+        "en": "Charter verification evidence is stale and requires re-verification.",
+        "ar": "دليل التحقق من النظام الأساسي قديم ويحتاج إلى إعادة مراجعة."
+      }
+    },
+    {
+      "check_id": "ss21_3_4_2_interest_bearing_debt",
+      "clause_id": "3/4/2",
+      "title": {
+        "en": "Interest-Bearing Borrowing Ratio",
+        "ar": "نسبة الاقتراض بالفائدة"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["interest_bearing_debt", "market_cap"],
+      "numerator_fact": "interest_bearing_debt",
+      "denominator_fact": "market_cap",
+      "operator": "RATIO_LTE",
+      "threshold": "0.30",
+      "symbolic_formula": "interest_bearing_debt / market_cap <= 0.30",
+      "missing_data_policy": "INSUFFICIENT_DATA",
+      "stale_after_days": 450,
+      "implementation_status": "IMPLEMENTED",
+      "requires_verified_fact": false,
+      "source_requirement_note": {
+        "en": "Clause 3/4/2 caps total interest-bearing borrowing separately at 30% of market capitalization.",
+        "ar": "يحدد البند 3/4/2 سقف الاقتراض بالفائدة بشكل مستقل عند 30% من القيمة السوقية."
+      },
+      "implementation_choice_note": {
+        "en": "Exact unrounded Decimal comparison using <= 0.30 before display rounding. Denominator uses dated spot/manual price × share count (no rolling 24/36-month average). Total liabilities are never equated with interest-bearing debt.",
+        "ar": "مقارنة عشرية دقيقة دون تقريب باستخدام <= 0.30 قبل العرض. المقام هو السعر المؤرَّخ × عدد الأسهم دون متوسط متحرك. لا تُساوى إجمالي الالتزامات بالاقتراض بالفائدة."
+      },
+      "pass_template": {
+        "en": "Interest-bearing borrowing is within the 30% market-capitalization cap.",
+        "ar": "الاقتراض بالفائدة ضمن سقف 30% من القيمة السوقية."
+      },
+      "fail_template": {
+        "en": "Interest-bearing borrowing exceeds the 30% market-capitalization cap.",
+        "ar": "تجاوز الاقتراض بالفائدة سقف 30% من القيمة السوقية."
+      },
+      "unknown_template": {
+        "en": "Cannot evaluate borrowing ratio because verified interest-bearing debt or dated market capitalization is missing or mismatched.",
+        "ar": "تعذر احتساب نسبة الاقتراض لنقص بيانات الدين بالفائدة أو القيمة السوقية المؤرخة أو لاختلاف العملة."
+      },
+      "stale_template": {
+        "en": "Borrowing or market-capitalization input is stale.",
+        "ar": "بيانات الاقتراض أو القيمة السوقية قديمة."
+      }
+    },
+    {
+      "check_id": "ss21_3_4_3_interest_bearing_deposits",
+      "clause_id": "3/4/3",
+      "title": {
+        "en": "Interest-Bearing Deposits & Securities Ratio",
+        "ar": "نسبة الودائع والأوراق المالية الربوية"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["interest_bearing_deposits", "market_cap"],
+      "numerator_fact": "interest_bearing_deposits",
+      "denominator_fact": "market_cap",
+      "operator": "RATIO_LTE",
+      "threshold": "0.30",
+      "symbolic_formula": "interest_bearing_deposits / market_cap <= 0.30",
+      "missing_data_policy": "INSUFFICIENT_DATA",
+      "stale_after_days": 450,
+      "implementation_status": "IMPLEMENTED",
+      "requires_verified_fact": false,
+      "source_requirement_note": {
+        "en": "Clause 3/4/3 caps interest-bearing deposits and interest-bearing securities separately at 30% of market capitalization.",
+        "ar": "يحدد البند 3/4/3 سقف الودائع والأوراق المالية ذات الفائدة بشكل مستقل عند 30% من القيمة السوقية."
+      },
+      "implementation_choice_note": {
+        "en": "Exact unrounded Decimal comparison using <= 0.30 before display rounding. Total cash & equivalents are never assumed to be wholly interest-bearing deposits.",
+        "ar": "مقارنة عشرية دقيقة دون تقريب باستخدام <= 0.30 قبل العرض. لا يُفترض أن كامل النقد وما يعادله ودائع بفائدة."
+      },
+      "pass_template": {
+        "en": "Interest-bearing deposits and securities are within the 30% market-capitalization cap.",
+        "ar": "الودائع والأوراق المالية ذات الفائدة ضمن سقف 30% من القيمة السوقية."
+      },
+      "fail_template": {
+        "en": "Interest-bearing deposits and securities exceed the 30% market-capitalization cap.",
+        "ar": "تجاوزت الودائع والأوراق المالية ذات الفائدة سقف 30% من القيمة السوقية."
+      },
+      "unknown_template": {
+        "en": "Cannot evaluate deposits ratio because separated interest-bearing deposit figures or dated market capitalization are unavailable.",
+        "ar": "تعذر احتساب نسبة الودائع لعدم توفر فصل مؤكد للودائع ذات الفائدة أو القيمة السوقية المؤرخة."
+      },
+      "stale_template": {
+        "en": "Interest-bearing deposits or market-capitalization input is stale.",
+        "ar": "بيانات الودائع أو القيمة السوقية قديمة."
+      }
+    },
+    {
+      "check_id": "ss21_3_4_4_prohibited_income",
+      "clause_id": "3/4/4",
+      "title": {
+        "en": "Prohibited Income Ratio",
+        "ar": "نسبة الإيرادات المحرمة"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["prohibited_income", "total_income"],
+      "numerator_fact": "prohibited_income",
+      "denominator_fact": "total_income",
+      "operator": "RATIO_LTE",
+      "threshold": "0.05",
+      "symbolic_formula": "prohibited_income / total_income <= 0.05",
+      "missing_data_policy": "INSUFFICIENT_DATA",
+      "stale_after_days": 450,
+      "implementation_status": "IMPLEMENTED",
+      "requires_verified_fact": false,
+      "source_requirement_note": {
+        "en": "Clause 3/4/4 caps income generated from prohibited sources (including interest income) at 5% of total income.",
+        "ar": "يحدد البند 3/4/4 سقف الإيرادات المحرمة (بما فيها دخل الفوائد) عند 5% من إجمالي الدخل."
+      },
+      "implementation_choice_note": {
+        "en": "Exact unrounded Decimal comparison using <= 0.05 before display rounding. Missing prohibited income is never assumed to be zero.",
+        "ar": "مقارنة عشرية دقيقة دون تقريب باستخدام <= 0.05 قبل العرض. لا تُفترض الإيرادات المحرمة المفقودة صفراً أبداً."
+      },
+      "pass_template": {
+        "en": "Prohibited income is within the 5% cap of total income (purification disclosure applies under Clause 3/4/6).",
+        "ar": "الإيرادات المحرمة ضمن سقف 5% من إجمالي الدخل (يلزم بيان التطهير وفق البند 3/4/6)."
+      },
+      "fail_template": {
+        "en": "Prohibited income exceeds the 5% cap of total income.",
+        "ar": "تجاوزت الإيرادات المحرمة سقف 5% من إجمالي الدخل."
+      },
+      "unknown_template": {
+        "en": "Cannot evaluate prohibited income ratio because prohibited income breakdown or total income is missing or currency-mismatched.",
+        "ar": "تعذر احتساب نسبة الإيرادات المحرمة لنقص تفصيل الدخل المحرم أو إجمالي الدخل أو لاختلاف العملة."
+      },
+      "stale_template": {
+        "en": "Income statement inputs are stale.",
+        "ar": "بيانات قائمة الدخل قديمة."
+      }
+    },
+    {
+      "check_id": "ss21_3_19_tradability_assets",
+      "clause_id": "3/19",
+      "title": {
+        "en": "Share Tradability & Tangible Asset Composition",
+        "ar": "قابلية التداول وتركيبة الأصول المادية"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["tangible_asset_tradability_verified"],
+      "fact_key": "tangible_asset_tradability_verified",
+      "operator": "IS_TRUE",
+      "threshold": true,
+      "symbolic_formula": "tangible_asset_tradability_verified == true",
+      "missing_data_policy": "PENDING_REVIEW",
+      "stale_after_days": 450,
+      "implementation_status": "PARTIAL",
+      "requires_verified_fact": true,
+      "source_requirement_note": {
+        "en": "Clause 3/19 addresses trading conditions based on whether underlying assets consist primarily of tangible assets, benefits, and rights versus predominantly cash and debts.",
+        "ar": "يتناول البند 3/19 شروط تداول الأسهم بناءً على غلبة الأصول العينية والمنافع والحقوق مقارنة بالنقد والديون."
+      },
+      "implementation_choice_note": {
+        "en": "Balance-sheet asset breakdowns are captured as context, but full legal tradability determination requires verified classification; unresolved status blocks overall PASS.",
+        "ar": "تُستخرج مكونات الأصول من الميزانية كسياق، لكن التحقق الكامل من قابلية التداول يحتاج تصنيفاً موثقاً؛ ويمنع عدم التحقق صدور حكم اجتياز نهائي."
+      },
+      "pass_template": {
+        "en": "Verified asset composition confirms share tradability criteria are satisfied.",
+        "ar": "تؤكد تركيبة الأصول الموثقة استيفاء شروط قابلية التداول."
+      },
+      "fail_template": {
+        "en": "Verified asset composition indicates the entity is predominantly cash and debts requiring strict trading restrictions.",
+        "ar": "تشير تركيبة الأصول الموثقة إلى غلبة النقد والديون مما يفرض قيود الصرف وبيع الديون."
+      },
+      "unknown_template": {
+        "en": "Asset-composition tradability check (Clause 3/19) requires verified legal/accounting review.",
+        "ar": "يتطلب فحص قابلية التداول وتركيبة الأصول (البند 3/19) مراجعة قانونية ومحاسبية موثقة."
+      },
+      "stale_template": {
+        "en": "Asset-composition evidence is stale.",
+        "ar": "أدلة تركيبة الأصول قديمة."
+      }
+    }
+  ]
+}

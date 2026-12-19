@@ -1,0 +1,25 @@
+name: Live Source Check
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-public-sources:
+    name: Verify Public-Domain Source Endpoints
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check SEC EDGAR and ECB endpoints (polite User-Agent)
+        run: |
+          curl -sfI -A "OpenMizanCI/0.1 (https://github.com/LuaySakr/OpenMizan)" \
+            https://data.sec.gov/submissions/CIK0000320193.json | head -n 5
+          curl -sfI -A "OpenMizanCI/0.1 (https://github.com/LuaySakr/OpenMizan)" \
+            https://www.sec.gov/files/company_tickers_exchange.json | head -n 5
+          curl -sfI https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml | head -n 5

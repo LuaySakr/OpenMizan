@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node / Web / CDK / Playwright
+node_modules/
+apps/web/dist/
+apps/web/playwright-report/
+apps/web/test-results/
+infra/cdk/cdk.out/
+infra/cdk/dist/
+*.tsbuildinfo
+.DS_Store
+

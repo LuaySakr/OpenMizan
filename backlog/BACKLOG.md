@@ -1,0 +1,24 @@
+# OpenMizan Persistent Backlog
+
+Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mirrored in `LuaySakr/OpenMizan` and closed automatically via `Closes #N` on squash merge.
+
+| ID | Title | Deps | Risk | Recommended Tier | Observed Usage | Status | Issue | PR |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T01 | Repo Bootstrap, Persistent Backlog, ADRs, Source Rights Matrix, No-AI Guard & Baseline CI | none | low | standard | Antigravity Plan+Execute native routing | in_progress | #1 | — |
+| T02 | Core Domain Engine, Declarative Rule Schema & AAOIFI SS 21 Clause Matrix | T01 | high | reasoning | pending | pending | #2 | — |
+| T03 | SEC EDGAR Adapter, Safe Snapshot Cache, Accounting Normalizer & AAPL Vertical Slice | T02 | high | reasoning | pending | pending | #3 | — |
+| T04 | Bilingual React/TS Web App (EN LTR / AR RTL), Demo Bundle & AWS CDK Skeleton | T03 | medium | standard | pending | pending | #4 | — |
+| T05 | Contrasting Real US Equity (JPM) & Real ETF Form N-PORT Evaluator | T04 | high | reasoning | pending | pending | #5 | — |
+| T06 | US Universe Reconciliation (All Venues + OTC) & Public-Domain FX Adapters | T03 | medium | standard | pending | pending | #6 | — |
+| T07 | Complete Instrument Coverage Matrix & Family Evaluators | T05, T06 | high | reasoning | pending | pending | #7 | — |
+| T08 | Auditable Evidence Corrections, Historical As-Of Reproducibility & Permanent Reports | T05, T07 | high | reasoning | pending | pending | #8 | — |
+| T09 | Personal Exclusion Preferences Engine & UI (Strict Isolation from Base Verdict) | T04, T08 | medium | standard | pending | pending | #9 | — |
+| T10 | Independent Fundamental Analysis & Transparent Valuation Engine (FCFF DCF + Comps) | T03, T07 | high | reasoning | pending | pending | #10 | — |
+| T11 | Complete Bilingual UI, Market List, Fund Breakdown & Playwright E2E + Axe Suite | T09, T10 | medium | standard | pending | pending | #11 | — |
+| T12 | Full AWS Serverless CDK Stack, API/Worker Lambdas, Ops Runbook & Cost Estimate | T04, T08, T10 | high | reasoning | pending | pending | #12 | — |
+| T13 | International Non-US Adapter Proof (UK LSE / IFRS / GBP) & Acceptance Matrix | T11, T12 | medium | standard | pending | pending | #13 | — |
+| T14 | Clean-Checkout Verification, Demo Bundle Refresh, v0.1.0 Release & Final Report | T13 | low | cheap | pending | pending | #14 | — |
+
+## Model Routing Note
+
+Antigravity uses Plan+Execute native routing; per-task model switching outside that workflow is not manually exposed in CLI calls. Recommended tiers are tracked separately from observed usage and no token counts or savings are invented.

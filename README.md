@@ -78,6 +78,26 @@ pnpm --dir infra/cdk run test
 pnpm --dir infra/cdk run synth
 ```
 
+### 4. Self-Hosted Docker GitHub Actions Runners (3 Replicas)
+
+Trusted same-repo pushes and PRs route directly to 3 local ephemeral Docker runners (`OpenMizan-local`, zero GitHub-hosted minutes); fork PRs always remain forced onto GitHub-hosted `ubuntu-latest`.
+
+```bash
+cp .env.runner.example .env.runner   # set GH_RUNNER_PAT (Administration: Read & Write)
+docker compose -f docker-compose.runner.yml up -d --build
+docker compose -f docker-compose.runner.yml ps
+docker compose -f docker-compose.runner.yml logs -f
+docker compose -f docker-compose.runner.yml down
+```
+
+To temporarily switch workflows back to GitHub-hosted runners (for example while your machine is offline):
+
+```bash
+gh variable set USE_GITHUB_HOSTED_RUNNERS --body true
+# Re-enable local Docker runners:
+gh variable set USE_GITHUB_HOSTED_RUNNERS --body false
+```
+
 ## License
 
 License pending explicit owner decision; see [`docs/LICENSE_RECOMMENDATION.md`](docs/LICENSE_RECOMMENDATION.md).

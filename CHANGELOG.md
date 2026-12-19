@@ -3,6 +3,11 @@
 All notable changes to OpenMizan are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- 3-replica ephemeral Docker self-hosted GitHub Actions runner stack (`ci/runner/Dockerfile`, `ci/runner/docker-entrypoint.sh`, `docker-compose.runner.yml`, `.env.runner.example`) with pre-installed Python/Node 22/Playwright Chromium (`1.66.1`) deps, unprivileged `runner` user, no Docker socket mount, and direct routing for trusted same-repo jobs (`fork` PRs forced to `ubuntu-latest`; instant override via `USE_GITHUB_HOSTED_RUNNERS=true`).
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

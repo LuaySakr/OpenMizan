@@ -16,7 +16,7 @@ concurrency:
 jobs:
   detect-changes:
     name: Detect Affected Paths
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.USE_GITHUB_HOSTED_RUNNERS == 'true') && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     outputs:
       engine: ${{ steps.filter.outputs.engine }}
       web: ${{ steps.filter.outputs.web }}
@@ -75,7 +75,7 @@ jobs:
 
   policy-and-security:
     name: Policy, No-AI, Backlog & Secret Scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.USE_GITHUB_HOSTED_RUNNERS == 'true') && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,7 +93,7 @@ jobs:
 
   engine-ci:
     name: Engine Lint, Type Check & Tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.USE_GITHUB_HOSTED_RUNNERS == 'true') && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     needs: [detect-changes]
     if: needs.detect-changes.outputs.engine == 'true'
     steps:
@@ -132,7 +132,7 @@ jobs:
 
   web-ci:
     name: Web Lint, Type Check, Unit Tests & Build
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.USE_GITHUB_HOSTED_RUNNERS == 'true') && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     needs: [detect-changes]
     if: needs.detect-changes.outputs.web == 'true' && needs.detect-changes.outputs.web_exists == 'true'
     steps:
@@ -165,7 +165,13 @@ jobs:
 
       - name: Install Chromium for Playwright E2E
         working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chromium
+        run: |
+          if [ "${RUNNER_ENVIRONMENT:-}" = "self-hosted" ] && [ -d "${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}" ]; then
+            echo "Using pre-installed Playwright Chromium & OS dependencies at ${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}."
+            pnpm exec playwright install chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
 
       - name: Run Playwright E2E and axe-core accessibility tests
         working-directory: apps/web
@@ -180,7 +186,7 @@ jobs:
 
   infra-ci:
     name: CDK Tests & CloudFormation Synth
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.USE_GITHUB_HOSTED_RUNNERS == 'true') && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     needs: [detect-changes]
     if: needs.detect-changes.outputs.infra == 'true' && needs.detect-changes.outputs.infra_exists == 'true'
     steps:
@@ -219,7 +225,7 @@ jobs:
 
   ci-gate:
     name: CI Gate
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.USE_GITHUB_HOSTED_RUNNERS == 'true') && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     if: always()
     needs: [detect-changes, policy-and-security, engine-ci, web-ci, infra-ci]
     steps:

@@ -237,4 +237,3 @@ infra/cdk/dist/
 .DS_Store
 
 .env.runner
-docker-compose.runner.yml

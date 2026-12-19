@@ -1,0 +1,43 @@
+{
+  "description": "Independently hand-calculated FCFF DCF verification fixtures (exact Decimal arithmetic).",
+  "cases": [
+    {
+      "name": "exact_cancellation_growth_equals_wacc",
+      "derivation": "FCFF_0=100, growth=10% for 5y, WACC=10%, terminal_growth=2%. Each PV(FCFF_t)=100*(1.1^t)/(1.1^t)=100 -> sum=500. FCFF_5=161.051, TV=161.051*1.02/0.08=2053.40025, PV(TV)=2053.40025/(1.1^5)=1275.000000. EV=1775, Equity=1775-200+100=1675, Shares=100 -> VPS=16.750000.",
+      "currency": "USD",
+      "base_fcff": "100",
+      "projected_growth_rates": ["0.10", "0.10", "0.10", "0.10", "0.10"],
+      "wacc": "0.10",
+      "terminal_growth": "0.02",
+      "total_debt": "200",
+      "preferred_stock": "0",
+      "minority_interest": "0",
+      "cash_and_equivalents": "100",
+      "diluted_shares": "100",
+      "expected_sum_pv_fcff": "500.000000",
+      "expected_pv_terminal_value": "1275.000000",
+      "expected_enterprise_value": "1775.000000",
+      "expected_equity_value": "1675.000000",
+      "expected_value_per_share": "16.750000"
+    },
+    {
+      "name": "non_cancelling_5pct_growth_10pct_wacc",
+      "derivation": "FCFF_0=100, growth=5% for 3y -> FCFF=[105, 110.25, 115.7625]. WACC=10%, g=3%. PV(FCFF)=105/1.1 + 110.25/1.21 + 115.7625/1.331 = 95.454545 + 91.115702 + 86.974080 = 273.544328. TV=115.7625*1.03/0.07=1703.3625, PV(TV)=1703.3625/1.331=1279.761458. EV=1553.305785. Equity=1553.305785-300-50+200=1403.305785. Shares=50 -> VPS=28.066116.",
+      "currency": "USD",
+      "base_fcff": "100",
+      "projected_growth_rates": ["0.05", "0.05", "0.05"],
+      "wacc": "0.10",
+      "terminal_growth": "0.03",
+      "total_debt": "300",
+      "preferred_stock": "50",
+      "minority_interest": "0",
+      "cash_and_equivalents": "200",
+      "diluted_shares": "50",
+      "expected_sum_pv_fcff": "273.544328",
+      "expected_pv_terminal_value": "1279.761458",
+      "expected_enterprise_value": "1553.305785",
+      "expected_equity_value": "1403.305785",
+      "expected_value_per_share": "28.066116"
+    }
+  ]
+}

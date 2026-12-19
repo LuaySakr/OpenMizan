@@ -12,8 +12,8 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | T06 | US Universe Reconciliation (All Venues + OTC) & Public-Domain FX Adapters | T03 | medium | standard | Antigravity Plan+Execute native routing | done | #6 | #20 |
 | T07 | Complete Instrument Coverage Matrix & Family Evaluators | T05, T06 | high | reasoning | Antigravity Plan+Execute native routing | done | #7 | #21 |
 | T08 | Auditable Evidence Corrections, Historical As-Of Reproducibility & Permanent Reports | T05, T07 | high | reasoning | Antigravity Plan+Execute native routing | done | #8 | #22 |
-| T09 | Personal Exclusion Preferences Engine & UI (Strict Isolation from Base Verdict) | T04, T08 | medium | standard | Antigravity Plan+Execute native routing | in_progress | #9 | — |
-| T10 | Independent Fundamental Analysis & Transparent Valuation Engine (FCFF DCF + Comps) | T03, T07 | high | reasoning | pending | pending | #10 | — |
+| T09 | Personal Exclusion Preferences Engine & UI (Strict Isolation from Base Verdict) | T04, T08 | medium | standard | Antigravity Plan+Execute native routing | done | #9 | #23 |
+| T10 | Independent Fundamental Analysis & Transparent Valuation Engine (FCFF DCF + Comps) | T03, T07 | high | reasoning | Antigravity Plan+Execute native routing | in_progress | #10 | — |
 | T11 | Complete Bilingual UI, Market List, Fund Breakdown & Playwright E2E + Axe Suite | T09, T10 | medium | standard | pending | pending | #11 | — |
 | T12 | Full AWS Serverless CDK Stack, API/Worker Lambdas, Ops Runbook & Cost Estimate | T04, T08, T10 | high | reasoning | pending | pending | #12 | — |
 | T13 | International Non-US Adapter Proof (UK LSE / IFRS / GBP) & Acceptance Matrix | T11, T12 | medium | standard | pending | pending | #13 | — |

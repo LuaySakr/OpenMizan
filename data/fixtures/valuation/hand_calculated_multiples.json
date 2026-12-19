@@ -1,0 +1,26 @@
+{
+  "description": "Independently hand-calculated comparable-multiples verification fixture.",
+  "target_sector": "Technology",
+  "target_currency": "USD",
+  "ebitda": "200",
+  "net_income": "120",
+  "revenue": "1000",
+  "total_debt": "300",
+  "cash": "100",
+  "diluted_shares": "50",
+  "peers": [
+    {"ticker": "P1", "sector": "Technology", "currency": "USD", "ev_ebitda": "10", "pe_ratio": "15", "ev_sales": "2.0"},
+    {"ticker": "P2", "sector": "Technology", "currency": "USD", "ev_ebitda": "12", "pe_ratio": "20", "ev_sales": "3.0"},
+    {"ticker": "P3", "sector": "Technology", "currency": "USD", "ev_ebitda": "14", "pe_ratio": "25", "ev_sales": "4.0"},
+    {"ticker": "X1", "sector": "Banking", "currency": "USD", "ev_ebitda": "5", "pe_ratio": "8", "ev_sales": "1.0"},
+    {"ticker": "X2", "sector": "Technology", "currency": "EUR", "ev_ebitda": "9", "pe_ratio": "12", "ev_sales": "1.5"}
+  ],
+  "expected_peer_count_included": 3,
+  "expected_excluded": ["X1:different_sector", "X2:different_currency"],
+  "expected_median_ev_ebitda": "12",
+  "expected_median_pe": "20",
+  "expected_median_ev_sales": "3.0",
+  "expected_implied_ev_ebitda_vps": "44",
+  "expected_implied_pe_vps": "48",
+  "expected_implied_ev_sales_vps": "56"
+}

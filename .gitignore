@@ -231,6 +231,8 @@ infra/cdk/cdk.out/
 infra/cdk/dist/
 !infra/cdk/lib/
 !infra/cdk/lib/**
+!apps/web/src/lib/
+!apps/web/src/lib/**
 *.tsbuildinfo
 .DS_Store
 

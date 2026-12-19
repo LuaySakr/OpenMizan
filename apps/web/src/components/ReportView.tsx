@@ -1,8 +1,15 @@
 import { useState } from "react";
 import type { EvaluationReport, Lang } from "../types";
 import { t } from "../i18n/messages";
+import {
+  evaluatePersonalFit,
+  loadLocalPreferences,
+  saveLocalPreferences,
+  type PersonalPreferences,
+} from "../lib/preferences";
 import { Bdi } from "./Bdi";
 import { CheckCard } from "./CheckCard";
+import { PreferencesDrawer } from "./PreferencesDrawer";
 import { StatusBadge } from "./StatusBadge";
 
 interface ReportViewProps {
@@ -25,6 +32,18 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
   const [manualPrice, setManualPrice] = useState("");
   const [priceDate, setPriceDate] = useState("2026-12-18");
   const [appliedPrice, setAppliedPrice] = useState<number | null>(null);
+  const [prefs, setPrefs] = useState<PersonalPreferences>(() => loadLocalPreferences());
+
+  const updatePrefs = (next: PersonalPreferences) => {
+    setPrefs(next);
+    saveLocalPreferences(next);
+  };
+
+  const ratiosMap: Record<string, number | null> = {};
+  for (const c of report.checks) {
+    ratiosMap[c.check_id] = c.raw_result ? Number(c.raw_result) : null;
+  }
+  const personalFit = evaluatePersonalFit(report.verdict, ratiosMap, prefs);
 
   const preview = report.local_preview_inputs;
   const shares = preview?.total_shares_outstanding ? Number(preview.total_shares_outstanding) : null;
@@ -173,8 +192,23 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
       </div>
 
       <div className="card">
-        <h2>{t(lang, "personalFitHeading")}</h2>
-        <p className="muted">{t(lang, "personalFitNote")}</p>
+        <div className="check-header">
+          <div>
+            <h2>{t(lang, "personalFitHeading")}</h2>
+            <p className="muted">{t(lang, "personalFitNote")}</p>
+          </div>
+          <span className="badge badge-insufficient_data" data-testid="personal-fit-status">
+            {personalFit.status}
+          </span>
+        </div>
+        {personalFit.reasons.length > 0 ? (
+          <ul className="evidence-list">
+            {personalFit.reasons.map((r) => (
+              <li key={r.code}>{r[lang]}</li>
+            ))}
+          </ul>
+        ) : null}
+        <PreferencesDrawer lang={lang} prefs={prefs} onChange={updatePrefs} />
       </div>
 
       <div className="card">

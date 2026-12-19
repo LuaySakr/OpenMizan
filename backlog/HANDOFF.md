@@ -1,6 +1,10 @@
 # OpenMizan Handoff
 
-- **Last Completed**: `T01` (`#15`), `T02` (`#16`), `T03` (`#17`), `T04` (`#18`), `T05` (`#19`), `T06` (`#20`), `T07` (`#21`), `T08` (`#22`), `T09` (`#23`), `T10` (`#24`), `T11` (`#25`), `T12` (`#26`).
-- **Active Task**: `T13` (`feat/t13-intl-adapter-and-acceptance-matrix`, closes `#13`).
-- **Next Action**: Merge `T13` PR after green CI, then execute `T14` (`v0.1.0` bump, demo bundle refresh, clean-checkout verification, annotated release tag, and final report).
-- **Known Blockers / Owner Decisions**: AWS credentials unset (`NoCredentials`, dry-run synth only); license pending (`docs/LICENSE_RECOMMENDATION.md`, `Apache-2.0` recommended); no free publicly redistributable EOD price feed verified.
+- **Release**: `v0.1.0` — all planned backlog tasks `T01`–`T14` completed (`#15`–`#28`, Issues `#1`–`#14`).
+- **Verified Evidence Separation**:
+  - **Real public-domain SEC EDGAR snapshots**: AAPL (`CIK0000320193`, `10-K` filed `2026-11-03`), JPM (`CIK0000019617`, deterministic `FAIL` on Clause `3/4/4` at `15.36%`), Vanguard Form `NPORT-P` (`0000036405-26-000663`, truncated verbatim to first 20 holdings with residual preserved).
+  - **Offline demonstration / hand-calculated fixtures**: UK LSE / IFRS / GBP adapter proof (`DEMONSTRATION_FIXTURE_ONLY`), synthetic correction example, hand-calculated DCF/comps fixtures.
+- **Pending Owner Decisions / External Gaps**:
+  1. **AWS Deployment**: Synthesized & tested locally (`infra/cdk/`), zero NAT gateways, `~$0.81`–`$22.45/mo` estimated in `docs/COST_ESTIMATE.md`, **not deployed** because no AWS credentials or `AWS_DEPLOY_ROLE_ARN` GitHub secret exist.
+  2. **Repository License**: Recommendation (`Apache-2.0`) in [`docs/LICENSE_RECOMMENDATION.md`](../docs/LICENSE_RECOMMENDATION.md); awaiting explicit owner approval before adding `LICENSE`.
+  3. **Live EOD Market Data**: No free publicly redistributable US EOD price feed verified; local dated manual price input (`ManualPriceAdapter`) is used by default.

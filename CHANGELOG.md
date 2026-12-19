@@ -3,9 +3,10 @@
 All notable changes to OpenMizan are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-19
 
 ### Added
+- `T14`: Bumped release version to `0.1.0` across engine, web, and CDK manifests, refreshed deterministic demo bundle (`data/published/` & `apps/web/public/data/`), updated `README.md` with complete verified local setup/test/build/E2E/synth commands, and completed clean-checkout verification and immutable `v0.1.0` release.
 - `T13`: Non-US demonstration adapter fixture (`XLON` / `ifrs-full` / `GBP`, tagged `DEMONSTRATION_FIXTURE_ONLY`), static `mypy --strict` enforcement of all 7 adapter protocols (`assert_uk_adapters_conform_to_protocols`), and end-to-end acceptance matrix verifying exact boundaries +/-1 unit, missing/stale facts, mixed currencies with ECB attribution, duplicate filings, ticker reuse, audited correction supersession, incomplete country evidence, un-normalized fund residual, invalid DCF/blocked families, and bilingual/preference/valuation base-verdict invariance.
 - `T12`: AWS Lambda HTTP API v2 & local server (`openmizan serve-local`), SQS worker Lambda (`batchItemFailures`, idempotency, dependent-fund fan-out, `25 MiB` oversized filing guard), full CDK stack (SQS+DLQ, EventBridge, throttling, 4 CloudWatch Alarms, AWS Budget, environment-scoped GitHub OIDC deploy role, zero NAT gateways), `.github/workflows/deploy.yml`, `docs/COST_ESTIMATE.md`, and `docs/OPERATIONS_RUNBOOK.md`.
 - `T11`: Filterable `MarketList` view, fund holdings breakdown & residual card, independent fundamentals & interactive FCFF DCF `WACC > g` guard in `ReportView`, bilingual `Methodology`/`Limitations`/`Corrections`/`Donation` pages, refreshed demo bundle with fundamentals, and Chromium Playwright E2E + `@axe-core/playwright` accessibility suite (zero critical/serious violations in EN LTR & AR RTL) wired into `web-ci`.

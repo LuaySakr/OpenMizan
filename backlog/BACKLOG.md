@@ -16,8 +16,8 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | T10 | Independent Fundamental Analysis & Transparent Valuation Engine (FCFF DCF + Comps) | T03, T07 | high | reasoning | Antigravity Plan+Execute native routing | done | #10 | #24 |
 | T11 | Complete Bilingual UI, Market List, Fund Breakdown & Playwright E2E + Axe Suite | T09, T10 | medium | standard | Antigravity Plan+Execute native routing | done | #11 | #25 |
 | T12 | Full AWS Serverless CDK Stack, API/Worker Lambdas, Ops Runbook & Cost Estimate | T04, T08, T10 | high | reasoning | Antigravity Plan+Execute native routing | done | #12 | #26 |
-| T13 | International Non-US Adapter Proof (UK LSE / IFRS / GBP) & Acceptance Matrix | T11, T12 | medium | standard | Antigravity Plan+Execute native routing | in_progress | #13 | — |
-| T14 | Clean-Checkout Verification, Demo Bundle Refresh, v0.1.0 Release & Final Report | T13 | low | cheap | pending | pending | #14 | — |
+| T13 | International Non-US Adapter Proof (UK LSE / IFRS / GBP) & Acceptance Matrix | T11, T12 | medium | standard | Antigravity Plan+Execute native routing | done | #13 | #27 |
+| T14 | Clean-Checkout Verification, Demo Bundle Refresh, v0.1.0 Release & Final Report | T13 | low | cheap | Antigravity Plan+Execute native routing | done | #14 | #28 |
 
 ## Model Routing Note
 

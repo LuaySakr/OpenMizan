@@ -18,8 +18,8 @@ jobs:
 
       - name: Check SEC EDGAR and ECB endpoints (polite User-Agent)
         run: |
-          curl -sfI -A "OpenMizanCI/0.1 (https://github.com/LuaySakr/OpenMizan)" \
+          curl -sfI -A "OpenMizanCI contact@openmizan.org" \
             https://data.sec.gov/submissions/CIK0000320193.json | head -n 5
-          curl -sfI -A "OpenMizanCI/0.1 (https://github.com/LuaySakr/OpenMizan)" \
+          curl -sfI -A "OpenMizanCI contact@openmizan.org" \
             https://www.sec.gov/files/company_tickers_exchange.json | head -n 5
           curl -sfI https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml | head -n 5

@@ -1,0 +1,24 @@
+{
+  "dictionary_version": "business-activity-2026.1",
+  "note": "Deterministic SIC code and keyword locators ONLY. A hit produces an evidence cue (PENDING_REVIEW or locator hint) and NEVER proves compliance or non-compliance on its own.",
+  "sic_cues": {
+    "6021": {"category": "conventional_banking", "prohibited_candidate": true, "label_en": "National Commercial Banks", "label_ar": "بنوك تجارية وطنية"},
+    "6022": {"category": "conventional_banking", "prohibited_candidate": true, "label_en": "State Commercial Banks", "label_ar": "بنوك تجارية ولائية"},
+    "6029": {"category": "conventional_banking", "prohibited_candidate": true, "label_en": "Commercial Banks, NEC", "label_ar": "بنوك تجارية أخرى"},
+    "6311": {"category": "conventional_insurance", "prohibited_candidate": true, "label_en": "Life Insurance", "label_ar": "تأمين تقليدي على الحياة"},
+    "6331": {"category": "conventional_insurance", "prohibited_candidate": true, "label_en": "Fire, Marine & Casualty Insurance", "label_ar": "تأمين تقليدي ضد المخاطر"},
+    "2082": {"category": "alcohol", "prohibited_candidate": true, "label_en": "Malt Beverages", "label_ar": "مشروبات كحولية"},
+    "2084": {"category": "alcohol", "prohibited_candidate": true, "label_en": "Wines, Brandy & Brandy Spirits", "label_ar": "خمور ومشروبات كحولية"},
+    "2111": {"category": "tobacco", "prohibited_candidate": true, "label_en": "Cigarettes", "label_ar": "تبغ وسجائر"},
+    "7990": {"category": "gambling_or_entertainment", "prohibited_candidate": false, "label_en": "Miscellaneous Amusement & Recreation", "label_ar": "ترفيه وتسلية متنوعة"},
+    "3571": {"category": "consumer_electronics", "prohibited_candidate": false, "label_en": "Electronic Computers", "label_ar": "حواسيب إلكترونية"},
+    "7372": {"category": "software", "prohibited_candidate": false, "label_en": "Prepackaged Software", "label_ar": "برمجيات جاهزة"}
+  },
+  "keyword_locators": {
+    "interest_bearing_debt": ["commercial paper", "senior notes", "revolving credit facility", "term loan", "finance lease"],
+    "alcohol": ["alcoholic beverage", "beer", "wine", "spirits"],
+    "tobacco": ["cigarette", "tobacco product", "nicotine"],
+    "gambling": ["casino", "sports wagering", "gambling"],
+    "conventional_finance": ["interest income", "net interest income", "commercial banking", "insurance premiums"]
+  }
+}

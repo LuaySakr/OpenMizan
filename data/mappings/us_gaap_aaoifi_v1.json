@@ -1,0 +1,168 @@
+{
+  "mapping_version": "us-gaap-aaoifi-2026.1",
+  "taxonomy": "us-gaap",
+  "description": "Deterministic US-GAAP XBRL concept mappings for AAOIFI SS 21 & fundamentals. Total liabilities are NEVER mapped to interest-bearing debt; total cash is NEVER silently equated with interest-bearing deposits; missing prohibited income stays None.",
+  "fact_groups": {
+    "short_term_debt_components": {
+      "concepts": [
+        "CommercialPaper",
+        "ShortTermBorrowings",
+        "LongTermDebtCurrent",
+        "DebtCurrent",
+        "FinanceLeaseLiabilityCurrent"
+      ],
+      "period_type": "instant",
+      "selection": "non_overlapping_debt_sum",
+      "note": "Explicit interest-bearing current borrowings only; excludes accounts payable, deferred revenue, accrued expenses."
+    },
+    "long_term_debt_components": {
+      "concepts": [
+        "LongTermDebtNoncurrent",
+        "LongTermDebt",
+        "FinanceLeaseLiabilityNoncurrent"
+      ],
+      "period_type": "instant",
+      "selection": "first_available",
+      "note": "Prefer LongTermDebtNoncurrent when paired with current portion to avoid double counting."
+    },
+    "interest_bearing_deposits_confirmed": {
+      "concepts": [
+        "MarketableSecuritiesCurrent",
+        "ShortTermInvestments",
+        "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
+        "HeldToMaturitySecuritiesCurrent",
+        "MarketableSecuritiesNoncurrent"
+      ],
+      "period_type": "instant",
+      "selection": "explicit_securities",
+      "note": "Marketable debt/investment securities reported separately; total cash_and_equivalents is tracked separately as unverified split."
+    },
+    "cash_and_equivalents_unverified_split": {
+      "concepts": [
+        "CashAndCashEquivalentsAtCarryingValue",
+        "CashCashEquivalentsAndShortTermInvestments"
+      ],
+      "period_type": "instant",
+      "selection": "first_available",
+      "note": "Tracked transparently for context & fundamentals ONLY; never silently assumed 100% interest-bearing deposits."
+    },
+    "total_income": {
+      "concepts": [
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues",
+        "SalesRevenueNet",
+        "InterestAndDividendIncomeOperating"
+      ],
+      "period_type": "duration",
+      "selection": "first_available",
+      "note": "Primary operating top-line revenue; financial issuers may disclose InterestAndDividendIncomeOperating."
+    },
+    "interest_income": {
+      "concepts": [
+        "InvestmentIncomeInterest",
+        "InterestIncomeOperating",
+        "InterestAndDividendIncomeOperating",
+        "InterestIncomeOther",
+        "InterestIncomeExpenseNet"
+      ],
+      "period_type": "duration",
+      "selection": "first_available",
+      "note": "Interest income cue for Clause 3/4/4. Missing remains None (never zero)."
+    },
+    "total_shares_outstanding": {
+      "concepts": [
+        "EntityCommonStockSharesOutstanding",
+        "CommonStockSharesOutstanding",
+        "WeightedAverageNumberOfDilutedSharesOutstanding"
+      ],
+      "period_type": "instant_or_duration",
+      "selection": "first_available",
+      "taxonomy_override": {
+        "EntityCommonStockSharesOutstanding": "dei"
+      },
+      "note": "Common/entity shares used for dated market cap and purification per share."
+    },
+    "total_assets": {
+      "concepts": ["Assets"],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "total_liabilities": {
+      "concepts": ["Liabilities"],
+      "period_type": "instant",
+      "selection": "first_available",
+      "note": "Fundamentals/balance-sheet context ONLY — NEVER mapped to interest_bearing_debt."
+    },
+    "stockholders_equity": {
+      "concepts": [
+        "StockholdersEquity",
+        "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+      ],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "property_plant_equipment_net": {
+      "concepts": ["PropertyPlantAndEquipmentNet"],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "accounts_receivable": {
+      "concepts": ["AccountsReceivableNetCurrent"],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "current_assets": {
+      "concepts": ["AssetsCurrent"],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "current_liabilities": {
+      "concepts": ["LiabilitiesCurrent"],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "operating_income": {
+      "concepts": ["OperatingIncomeLoss"],
+      "period_type": "duration",
+      "selection": "first_available"
+    },
+    "net_income": {
+      "concepts": ["NetIncomeLoss"],
+      "period_type": "duration",
+      "selection": "first_available"
+    },
+    "operating_cash_flow": {
+      "concepts": ["NetCashProvidedByUsedInOperatingActivities"],
+      "period_type": "duration",
+      "selection": "first_available"
+    },
+    "capex": {
+      "concepts": ["PaymentsToAcquirePropertyPlantAndEquipment"],
+      "period_type": "duration",
+      "selection": "first_available"
+    },
+    "depreciation_amortization": {
+      "concepts": [
+        "DepreciationDepletionAndAmortization",
+        "DepreciationAndAmortization"
+      ],
+      "period_type": "duration",
+      "selection": "first_available"
+    },
+    "diluted_shares": {
+      "concepts": ["WeightedAverageNumberOfDilutedSharesOutstanding"],
+      "period_type": "duration",
+      "selection": "first_available"
+    },
+    "basic_shares": {
+      "concepts": ["WeightedAverageNumberOfSharesOutstandingBasic"],
+      "period_type": "duration",
+      "selection": "first_available"
+    },
+    "diluted_eps": {
+      "concepts": ["EarningsPerShareDiluted"],
+      "period_type": "duration",
+      "selection": "first_available"
+    }
+  }
+}

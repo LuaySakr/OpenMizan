@@ -5,8 +5,8 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | ID | Title | Deps | Risk | Recommended Tier | Observed Usage | Status | Issue | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | T01 | Repo Bootstrap, Persistent Backlog, ADRs, Source Rights Matrix, No-AI Guard & Baseline CI | none | low | standard | Antigravity Plan+Execute native routing | done | #1 | #15 |
-| T02 | Core Domain Engine, Declarative Rule Schema & AAOIFI SS 21 Clause Matrix | T01 | high | reasoning | Antigravity Plan+Execute native routing | in_progress | #2 | — |
-| T03 | SEC EDGAR Adapter, Safe Snapshot Cache, Accounting Normalizer & AAPL Vertical Slice | T02 | high | reasoning | pending | pending | #3 | — |
+| T02 | Core Domain Engine, Declarative Rule Schema & AAOIFI SS 21 Clause Matrix | T01 | high | reasoning | Antigravity Plan+Execute native routing | done | #2 | #16 |
+| T03 | SEC EDGAR Adapter, Safe Snapshot Cache, Accounting Normalizer & AAPL Vertical Slice | T02 | high | reasoning | Antigravity Plan+Execute native routing | in_progress | #3 | — |
 | T04 | Bilingual React/TS Web App (EN LTR / AR RTL), Demo Bundle & AWS CDK Skeleton | T03 | medium | standard | pending | pending | #4 | — |
 | T05 | Contrasting Real US Equity (JPM) & Real ETF Form N-PORT Evaluator | T04 | high | reasoning | pending | pending | #5 | — |
 | T06 | US Universe Reconciliation (All Venues + OTC) & Public-Domain FX Adapters | T03 | medium | standard | pending | pending | #6 | — |

@@ -1,0 +1,25 @@
+{
+  "accession": "0000036405-26-000663",
+  "cik": "0000036405",
+  "entity_name": "VANGUARD INDEX FUNDS",
+  "filing_date": "2026-11-27",
+  "form": "NPORT-P",
+  "label": "VOO_family",
+  "raw_bytes": 3182744,
+  "raw_sha256": "817026af8fbbbb727cca183abe7fa7bfd3737a9b08ccfe037004725a14f1ee31",
+  "rights": {
+    "attribution": "Source: U.S. SEC EDGAR",
+    "delay_seconds": 0,
+    "fixture_only": false,
+    "is_live": true,
+    "license": "U.S. Government Work (17 U.S.C. \u00a7 105, Public Domain)",
+    "provider": "U.S. Securities and Exchange Commission (EDGAR)",
+    "public_redistribution_allowed": true,
+    "retention_permitted": true
+  },
+  "saved_bytes": 41214,
+  "saved_file": "CIK0000036405_000003640526000663_nport.xml",
+  "saved_sha256": "9aecaf9c0d7b4309c69e81c19d217b43e52f3c2ce433243db79a2bc5a15e6cb6",
+  "source_url": "https://www.sec.gov/Archives/edgar/data/36405/000003640526000663/primary_doc.xml",
+  "truncated_to_first_20_holdings": true
+}

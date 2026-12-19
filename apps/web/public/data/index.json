@@ -4,6 +4,25 @@
     {
       "data_origin": "REAL_SEC_EDGAR_SNAPSHOT",
       "effective_time": "2026-12-19T00:00:00+00:00",
+      "exchange_name": "NYSE",
+      "instrument_family": "COMMON_EQUITY",
+      "instrument_id": "us-eq:0000019617:JPM",
+      "is_otc": false,
+      "mic": "XNYS",
+      "name_ar": null,
+      "name_en": "JPMORGAN CHASE & CO",
+      "permanent_report_id": "us-eq:0000019617:JPM-2026-12-19-be4ac65e01a0",
+      "permanent_url_path": "/reports/1.0.0/aaoifi-ss21-2026.1/us-eq:0000019617:JPM/2026-12-19/be4ac65e01a0",
+      "price_dependent_checks_resolved": false,
+      "slug": "us-eq_0000019617_JPM",
+      "symbol": "JPM",
+      "total_mandatory_checks": 6,
+      "verdict": "FAIL",
+      "verified_mandatory_checks": 1
+    },
+    {
+      "data_origin": "REAL_SEC_EDGAR_SNAPSHOT",
+      "effective_time": "2026-12-19T00:00:00+00:00",
       "exchange_name": "Nasdaq",
       "instrument_family": "COMMON_EQUITY",
       "instrument_id": "us-eq:0000320193:AAPL",
@@ -19,6 +38,25 @@
       "total_mandatory_checks": 6,
       "verdict": "PENDING_REVIEW",
       "verified_mandatory_checks": 0
+    },
+    {
+      "data_origin": "REAL_SEC_NPORT_SNAPSHOT",
+      "effective_time": "2026-12-19T00:00:00+00:00",
+      "exchange_name": "NYSE Arca",
+      "instrument_family": "ETF",
+      "instrument_id": "us-etf:0000036405:S000002848",
+      "is_otc": false,
+      "mic": "ARCX",
+      "name_ar": null,
+      "name_en": "VANGUARD MORNINGSTAR TOTAL STOCK MARKET INDEX FUND",
+      "permanent_report_id": "us-etf:0000036405:S000002848-2026-12-19-248366957779",
+      "permanent_url_path": "/reports/1.0.0/aaoifi-ss21-2026.1/us-etf:0000036405:S000002848/2026-12-19/248366957779",
+      "price_dependent_checks_resolved": true,
+      "slug": "us-etf_0000036405_S000002848",
+      "symbol": "VTI*",
+      "total_mandatory_checks": 6,
+      "verdict": "FAIL",
+      "verified_mandatory_checks": 4
     }
   ],
   "schema_version": "1.0.0"

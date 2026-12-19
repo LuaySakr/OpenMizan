@@ -1,5 +1,36 @@
 {
   "snapshots": {
+    "0000019617": {
+      "companyfacts": {
+        "raw_bytes": 8220046,
+        "raw_sha256": "416713c7ebc6bb545bb5f357f1b843ec760620a7ef21f1ef69903cc0fa832843",
+        "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000019617.json",
+        "subset_bytes": 162263,
+        "subset_file": "CIK0000019617_companyfacts_subset.json",
+        "subset_filter": "mapped concepts with end >= 2023-01-01",
+        "subset_sha256": "bbcfc114439893410e1b9a58996660c1be7d92ce862b7e0d7b698dc5df05450c"
+      },
+      "entity_name": "JPMORGAN CHASE & CO",
+      "fetched_at": "2026-12-19T21:44:46.078987+00:00",
+      "rights": {
+        "attribution": "Source: U.S. SEC EDGAR",
+        "delay_seconds": 0,
+        "fixture_only": false,
+        "is_live": true,
+        "license": "U.S. Government Work (17 U.S.C. \u00a7 105, Public Domain)",
+        "provider": "U.S. Securities and Exchange Commission (EDGAR)",
+        "public_redistribution_allowed": true,
+        "retention_permitted": true
+      },
+      "submissions": {
+        "raw_bytes": 4631698,
+        "raw_sha256": "5b3acdf28f7e854d8587a698850c09443494b9e092f5838d4640810ff5e10b6c",
+        "source_url": "https://data.sec.gov/submissions/CIK0000019617.json",
+        "subset_bytes": 40799,
+        "subset_file": "CIK0000019617_submissions.json",
+        "subset_sha256": "ca6134acfb90535bc7487cb95e42d0c29f4861b64cbed8407bc8ac91e1469cd9"
+      }
+    },
     "0000320193": {
       "companyfacts": {
         "raw_bytes": 3859564,

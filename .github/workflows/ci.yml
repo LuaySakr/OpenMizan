@@ -1,0 +1,236 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  detect-changes:
+    name: Detect Affected Paths
+    runs-on: ubuntu-latest
+    outputs:
+      engine: ${{ steps.filter.outputs.engine }}
+      web: ${{ steps.filter.outputs.web }}
+      infra: ${{ steps.filter.outputs.infra }}
+      web_exists: ${{ steps.exists.outputs.web }}
+      infra_exists: ${{ steps.exists.outputs.infra }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect existing subprojects
+        id: exists
+        run: |
+          if [ -f apps/web/package.json ]; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f infra/cdk/package.json ]; then
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "infra=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Detect changed paths
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "engine=true" >> "$GITHUB_OUTPUT"
+            echo "web=true" >> "$GITHUB_OUTPUT"
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BASE="${{ github.event.pull_request.base.sha }}"
+          HEAD="${{ github.event.pull_request.head.sha }}"
+          FILES=$(git diff --name-only "$BASE" "$HEAD")
+          echo "Changed files:"
+          echo "$FILES"
+          if echo "$FILES" | grep -Eq '^(packages/engine/|data/|scripts/|\.github/workflows/ci\.yml)'; then
+            echo "engine=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "engine=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$FILES" | grep -Eq '^(apps/web/|data/published/|scripts/generate_demo_bundle\.py|\.github/workflows/ci\.yml)'; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$FILES" | grep -Eq '^(infra/cdk/|packages/engine/src/openmizan/api/|\.github/workflows/ci\.yml)'; then
+            echo "infra=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "infra=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  policy-and-security:
+    name: Policy, No-AI, Backlog & Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Run deterministic policy guards
+        run: |
+          python3 scripts/check_no_ai.py
+          python3 scripts/check_backlog_sync.py
+          python3 scripts/check_secrets.py
+
+  engine-ci:
+    name: Engine Lint, Type Check & Tests
+    runs-on: ubuntu-latest
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.engine == 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install engine package with dev extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "packages/engine[dev]"
+
+      - name: Ruff format check
+        run: ruff format --check packages/engine scripts
+
+      - name: Ruff lint
+        run: ruff check packages/engine scripts
+
+      - name: Mypy strict type check
+        run: mypy --strict packages/engine/src
+
+      - name: Pytest suite
+        run: pytest packages/engine/tests
+
+      - name: Reproducibility check (when available)
+        run: |
+          if [ -f scripts/check_reproducibility.py ]; then
+            python scripts/check_reproducibility.py
+          else
+            echo "check_reproducibility.py not yet introduced (scheduled in T02)"
+          fi
+
+  web-ci:
+    name: Web Lint, Type Check, Unit Tests & Build
+    runs-on: ubuntu-latest
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.web == 'true' && needs.detect-changes.outputs.web_exists == 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: "11"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: apps/web
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint, typecheck, test, and build
+        working-directory: apps/web
+        run: |
+          pnpm run lint
+          pnpm run typecheck
+          pnpm run test
+          pnpm run build
+
+      - name: Upload web build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openmizan-web-dist
+          path: apps/web/dist
+          retention-days: 14
+
+  infra-ci:
+    name: CDK Tests & CloudFormation Synth
+    runs-on: ubuntu-latest
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.infra == 'true' && needs.detect-changes.outputs.infra_exists == 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: "11"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: infra/cdk/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: infra/cdk
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, test, and synth
+        working-directory: infra/cdk
+        run: |
+          pnpm run typecheck
+          pnpm run test
+          pnpm run synth
+
+      - name: Upload CloudFormation template artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openmizan-cdk-out
+          path: infra/cdk/cdk.out
+          retention-days: 14
+
+  ci-gate:
+    name: CI Gate
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [detect-changes, policy-and-security, engine-ci, web-ci, infra-ci]
+    steps:
+      - name: Evaluate aggregate CI results
+        run: |
+          echo "detect-changes=${{ needs.detect-changes.result }}"
+          echo "policy-and-security=${{ needs.policy-and-security.result }}"
+          echo "engine-ci=${{ needs.engine-ci.result }}"
+          echo "web-ci=${{ needs.web-ci.result }}"
+          echo "infra-ci=${{ needs.infra-ci.result }}"
+          for r in \
+            "${{ needs.detect-changes.result }}" \
+            "${{ needs.policy-and-security.result }}" \
+            "${{ needs.engine-ci.result }}" \
+            "${{ needs.web-ci.result }}" \
+            "${{ needs.infra-ci.result }}"; do
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
+              echo "Aggregate CI gate failed due to job result: $r" >&2
+              exit 1
+            fi
+          done
+          echo "All required CI jobs succeeded or were legitimately skipped."

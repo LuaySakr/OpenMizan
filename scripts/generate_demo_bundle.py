@@ -6,10 +6,12 @@ from __future__ import annotations
 import json
 import sys
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from openmizan.adapters.sec_nport import load_nport_file
+from openmizan.fundamentals import compute_fundamentals
 from openmizan.instruments.fund import evaluate_fund
 from openmizan.models import EffectiveDatedSymbol, InstrumentFamily, SecurityIdentity
 from openmizan.pipeline import evaluate_sec_snapshot, load_sec_fixture_pair
@@ -59,6 +61,40 @@ def main() -> int:
             None,
         )
         rev_fact = next((f for f in facts if f.fact_key == "total_income"), None)
+        op_fact = next((f for f in facts if f.fact_key == "operating_income"), None)
+        da_fact = next(
+            (f for f in facts if f.fact_key == "depreciation_amortization"), None
+        )
+        ni_fact = next((f for f in facts if f.fact_key == "net_income"), None)
+        eq_fact = next((f for f in facts if f.fact_key == "stockholders_equity"), None)
+        ca_fact = next((f for f in facts if f.fact_key == "current_assets"), None)
+        cl_fact = next((f for f in facts if f.fact_key == "current_liabilities"), None)
+        ocf_fact = next((f for f in facts if f.fact_key == "operating_cash_flow"), None)
+        capex_fact = next((f for f in facts if f.fact_key == "capex"), None)
+        dil_fact = next((f for f in facts if f.fact_key == "diluted_shares"), None)
+        bas_fact = next((f for f in facts if f.fact_key == "basic_shares"), None)
+
+        def _dec_or_none(val: object) -> Decimal | None:
+            return val if isinstance(val, Decimal) else None
+
+        fundamentals = compute_fundamentals(
+            report.identity,
+            as_of=EFFECTIVE_TIME.date(),
+            revenue=_dec_or_none(rev_fact.value) if rev_fact else None,
+            operating_income=_dec_or_none(op_fact.value) if op_fact else None,
+            depreciation_amortization=_dec_or_none(da_fact.value) if da_fact else None,
+            net_income=_dec_or_none(ni_fact.value) if ni_fact else None,
+            stockholders_equity=_dec_or_none(eq_fact.value) if eq_fact else None,
+            total_debt=_dec_or_none(debt_fact.value) if debt_fact else None,
+            cash=_dec_or_none(cash_fact.value) if cash_fact else None,
+            current_assets=_dec_or_none(ca_fact.value) if ca_fact else None,
+            current_liabilities=_dec_or_none(cl_fact.value) if cl_fact else None,
+            operating_cash_flow=_dec_or_none(ocf_fact.value) if ocf_fact else None,
+            capex=_dec_or_none(capex_fact.value) if capex_fact else None,
+            basic_shares=_dec_or_none(bas_fact.value) if bas_fact else None,
+            diluted_shares=_dec_or_none(dil_fact.value) if dil_fact else None,
+        )
+        payload["fundamentals"] = fundamentals.model_dump(mode="json")
         payload["local_preview_inputs"] = {
             "total_shares_outstanding": str(shares_fact.value) if shares_fact else None,
             "interest_bearing_debt": str(debt_fact.value) if debt_fact else None,

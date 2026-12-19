@@ -1,0 +1,144 @@
+export type Lang = "en" | "ar";
+
+export interface BilingualText {
+  en: string;
+  ar: string;
+}
+
+export interface FactLocator {
+  document_url: string;
+  accession?: string | null;
+  filing_form?: string | null;
+  section?: string | null;
+  xbrl_concept?: string | null;
+  xbrl_context?: string | null;
+  unit?: string | null;
+}
+
+export interface EvidenceLink {
+  fact_key: string;
+  display_value: string;
+  currency?: string | null;
+  period_end: string;
+  filed_date: string;
+  locator: FactLocator;
+  snapshot_sha256: string;
+  source_is_live: boolean;
+}
+
+export interface CheckExplanation {
+  check_id: string;
+  clause_id: string;
+  title: BilingualText;
+  status: string;
+  mandatory: boolean;
+  implementation_status: string;
+  plain_rationale: BilingualText;
+  actual_inputs: Record<string, string>;
+  symbolic_formula: string;
+  substituted_formula: string;
+  raw_result?: string | null;
+  display_result?: string | null;
+  operator: string;
+  threshold_display?: string | null;
+  standard_name: BilingualText;
+  clause_url: string;
+  evidence_links: EvidenceLink[];
+  effective_time: string;
+  data_as_of?: string | null;
+  assumptions: BilingualText;
+  unresolved_facts: string[];
+  reason_codes: string[];
+}
+
+export interface EvidenceCoverage {
+  verified_mandatory_checks: number;
+  total_mandatory_checks: number;
+  applicable_checks: number;
+  not_applicable_checks: number;
+  unresolved_checks: number;
+  stale_checks: number;
+  pending_review_checks: number;
+  unsupported_checks: number;
+  price_dependent_checks_resolved: boolean;
+}
+
+export interface PurificationDisclosure {
+  clause_id: string;
+  applicable: boolean;
+  per_share_display?: string | null;
+  formula: string;
+  note: BilingualText;
+}
+
+export interface LocalPreviewInputs {
+  total_shares_outstanding: string | null;
+  interest_bearing_debt: string | null;
+  interest_bearing_deposits_lower_bound: string | null;
+  total_liabilities_context: string | null;
+  cash_unverified_split_context: string | null;
+  total_income: string | null;
+  currency: string;
+}
+
+export interface EvaluationReport {
+  permanent_report_id: string;
+  permanent_url_path: string;
+  data_origin: string;
+  schema_version: string;
+  rule_version: string;
+  data_version: string;
+  parser_version: string;
+  app_version: string;
+  ruleset_id: string;
+  standard_name: BilingualText;
+  standard_source_url: string;
+  disclaimer: BilingualText;
+  effective_time: string;
+  identity: {
+    issuer_id: string;
+    instrument_id: string;
+    listing_id: string;
+    cik?: string | null;
+    name_en: string;
+    name_ar?: string | null;
+    mic: string;
+    exchange_name: string;
+    is_otc: boolean;
+    currency: string;
+    instrument_family: string;
+    symbols: { symbol: string; mic: string; effective_from: string; effective_to?: string | null }[];
+  };
+  verdict: string;
+  verdict_reasons: string[];
+  coverage: EvidenceCoverage;
+  checks: CheckExplanation[];
+  purification?: PurificationDisclosure | null;
+  local_preview_inputs?: LocalPreviewInputs;
+}
+
+export interface IndexItem {
+  slug: string;
+  instrument_id: string;
+  permanent_report_id: string;
+  permanent_url_path: string;
+  symbol: string;
+  name_en: string;
+  name_ar?: string | null;
+  mic: string;
+  exchange_name: string;
+  is_otc: boolean;
+  instrument_family: string;
+  verdict: string;
+  data_origin: string;
+  effective_time: string;
+  price_dependent_checks_resolved: boolean;
+  verified_mandatory_checks: number;
+  total_mandatory_checks: number;
+}
+
+export interface DemoIndex {
+  schema_version: string;
+  generated_at: string;
+  items: IndexItem[];
+}

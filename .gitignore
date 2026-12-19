@@ -229,6 +229,10 @@ apps/web/playwright-report/
 apps/web/test-results/
 infra/cdk/cdk.out/
 infra/cdk/dist/
+!infra/cdk/lib/
+!infra/cdk/lib/**
 *.tsbuildinfo
 .DS_Store
 
+.env.runner
+docker-compose.runner.yml

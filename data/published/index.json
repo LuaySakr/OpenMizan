@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-12-19T00:00:00+00:00",
+  "items": [
+    {
+      "data_origin": "REAL_SEC_EDGAR_SNAPSHOT",
+      "effective_time": "2026-12-19T00:00:00+00:00",
+      "exchange_name": "Nasdaq",
+      "instrument_family": "COMMON_EQUITY",
+      "instrument_id": "us-eq:0000320193:AAPL",
+      "is_otc": false,
+      "mic": "XNAS",
+      "name_ar": null,
+      "name_en": "Apple Inc.",
+      "permanent_report_id": "us-eq:0000320193:AAPL-2026-12-19-347a3223dc52",
+      "permanent_url_path": "/reports/1.0.0/aaoifi-ss21-2026.1/us-eq:0000320193:AAPL/2026-12-19/347a3223dc52",
+      "price_dependent_checks_resolved": false,
+      "slug": "us-eq_0000320193_AAPL",
+      "symbol": "AAPL",
+      "total_mandatory_checks": 6,
+      "verdict": "PENDING_REVIEW",
+      "verified_mandatory_checks": 0
+    }
+  ],
+  "schema_version": "1.0.0"
+}

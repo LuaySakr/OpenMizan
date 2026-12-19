@@ -33,6 +33,18 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
   const [priceDate, setPriceDate] = useState("2026-12-18");
   const [appliedPrice, setAppliedPrice] = useState<number | null>(null);
   const [prefs, setPrefs] = useState<PersonalPreferences>(() => loadLocalPreferences());
+  const [dcfWacc, setDcfWacc] = useState("0.10");
+  const [dcfTg, setDcfTg] = useState("0.025");
+  const [dcfGrowth, setDcfGrowth] = useState("0.05");
+
+  const waccNum = Number(dcfWacc);
+  const tgNum = Number(dcfTg);
+  const gNum = Number(dcfGrowth);
+  const dcfInvalid =
+    !Number.isFinite(waccNum) ||
+    !Number.isFinite(tgNum) ||
+    waccNum <= 0 ||
+    waccNum <= tgNum;
 
   const updatePrefs = (next: PersonalPreferences) => {
     setPrefs(next);
@@ -100,7 +112,7 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
             <h2>{t(lang, "screeningHeading")}</h2>
             <p className="muted">{report.standard_name[lang]}</p>
           </div>
-          <StatusBadge lang={lang} status={report.verdict} />
+          <StatusBadge lang={lang} status={report.verdict} testId="verdict-badge" />
         </div>
         <p className="muted">{report.disclaimer[lang]}</p>
 
@@ -211,9 +223,130 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
         <PreferencesDrawer lang={lang} prefs={prefs} onChange={updatePrefs} />
       </div>
 
+      {report.fund_breakdown ? (
+        <div className="card" data-testid="fund-breakdown-card">
+          <h2>
+            {lang === "ar"
+              ? "تفصيل مقتنيات الصندوق والوزن غير المعلن"
+              : "Fund Holdings Breakdown & Unreported Residual"}
+          </h2>
+          <p className="muted">
+            {lang === "ar"
+              ? "لا يُعاد تطبيع الأوزان المجهولة أو غير المعلنة أبداً."
+              : "Unknown and unreported residual weights are never normalized away."}
+          </p>
+          <dl className="evidence-dl">
+            <dt>{lang === "ar" ? "تاريخ البيانات" : "As-of Date"}</dt>
+            <dd>
+              <Bdi>{report.fund_breakdown.as_of_date}</Bdi>
+            </dd>
+            <dt>{lang === "ar" ? "المقام" : "Denominator"}</dt>
+            <dd>
+              <Bdi>{report.fund_breakdown.denominator}</Bdi>
+            </dd>
+            <dt>{lang === "ar" ? "وزن مجتاز" : "Pass weight"}</dt>
+            <dd>
+              <Bdi>{report.fund_breakdown.pass_weight}%</Bdi>
+            </dd>
+            <dt>{lang === "ar" ? "وزن غير مجتاز" : "Fail weight"}</dt>
+            <dd>
+              <Bdi>{report.fund_breakdown.fail_weight}%</Bdi>
+            </dd>
+            <dt>{lang === "ar" ? "وزن مجهول" : "Unknown weight"}</dt>
+            <dd>
+              <Bdi>{report.fund_breakdown.unknown_weight}%</Bdi>
+            </dd>
+            <dt>{lang === "ar" ? "وزن غير معلن (متبقٍ)" : "Unreported residual"}</dt>
+            <dd>
+              <Bdi>{report.fund_breakdown.unreported_residual_weight}%</Bdi>
+            </dd>
+            <dt>{lang === "ar" ? "الرافعة الإجمالية" : "Gross leverage"}</dt>
+            <dd>
+              <Bdi>{report.fund_breakdown.gross_leverage_ratio}x</Bdi>
+            </dd>
+            <dt>{lang === "ar" ? "إقراض الأوراق" : "Securities lending"}</dt>
+            <dd>
+              <Bdi>{report.fund_breakdown.securities_lending_ratio}%</Bdi>
+            </dd>
+          </dl>
+        </div>
+      ) : null}
+
       <div className="card">
         <h2>{t(lang, "financialHeading")}</h2>
         <p className="muted">{t(lang, "financialNote")}</p>
+        {report.fundamentals ? (
+          <ul className="evidence-list">
+            {report.fundamentals.metrics
+              .filter((m) => m.value !== null || m.not_meaningful_reason)
+              .slice(0, 8)
+              .map((m) => (
+                <li key={m.metric_key}>
+                  <strong>{m.label[lang]}:</strong>{" "}
+                  {m.value !== null ? (
+                    <Bdi>
+                      {m.value} {m.unit}
+                    </Bdi>
+                  ) : (
+                    m.not_meaningful_reason?.[lang]
+                  )}
+                </li>
+              ))}
+          </ul>
+        ) : null}
+        {report.identity.instrument_family === "COMMON_EQUITY" ? (
+          <div className="manual-price-box">
+            <h3>
+              {lang === "ar"
+                ? "سيناريو DCF تفاعلي (للمعاينة فقط)"
+                : "Interactive FCFF DCF Check (User Assumptions Only)"}
+            </h3>
+            <div className="manual-price-controls">
+              <label className="small">
+                WACC{" "}
+                <input
+                  type="number"
+                  step="0.005"
+                  value={dcfWacc}
+                  onChange={(e) => setDcfWacc(e.target.value)}
+                  data-testid="dcf-wacc-input"
+                />
+              </label>
+              <label className="small">
+                {lang === "ar" ? "نمو نهائي" : "Terminal g"}{" "}
+                <input
+                  type="number"
+                  step="0.005"
+                  value={dcfTg}
+                  onChange={(e) => setDcfTg(e.target.value)}
+                  data-testid="dcf-tg-input"
+                />
+              </label>
+              <label className="small">
+                {lang === "ar" ? "نمو 5 سنوات" : "5y growth"}{" "}
+                <input
+                  type="number"
+                  step="0.01"
+                  value={dcfGrowth}
+                  onChange={(e) => setDcfGrowth(e.target.value)}
+                />
+              </label>
+            </div>
+            {dcfInvalid ? (
+              <p className="warning-text" role="alert" data-testid="dcf-error">
+                {lang === "ar"
+                  ? "يجب أن يكون معدل الخصم (WACC) أكبر تماماً من معدل النمو النهائي وموجباً."
+                  : "Discount rate (WACC) must be strictly positive and greater than terminal growth."}
+              </p>
+            ) : (
+              <p className="muted small">
+                {lang === "ar"
+                  ? "المعادلة صالحة (WACC > g). لا توقعات نمو افتراضية مخفية ولا توصيات بيع أو شراء."
+                  : `Valid spread (WACC - g = ${(waccNum - tgNum).toFixed(3)}, growth = ${(gNum * 100).toFixed(1)}%). Conditional only; no buy/sell signals.`}
+              </p>
+            )}
+          </div>
+        ) : null}
       </div>
     </section>
   );

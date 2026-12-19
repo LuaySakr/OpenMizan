@@ -81,6 +81,44 @@ export interface LocalPreviewInputs {
   currency: string;
 }
 
+export interface FundHoldingsBreakdown {
+  fund_id: string;
+  as_of_date: string;
+  denominator: string;
+  denominator_value: string;
+  pass_weight: string;
+  fail_weight: string;
+  unknown_weight: string;
+  unreported_residual_weight: string;
+  short_exposure_weight: string;
+  gross_leverage_ratio: string;
+  securities_lending_ratio: string;
+  derivatives_weight: string;
+  circular_references_detected: string[];
+  holding_count_evaluated: number;
+}
+
+export interface FundamentalMetricSummary {
+  metric_key: string;
+  label: BilingualText;
+  value: string | null;
+  unit: string;
+  limitation: BilingualText;
+  not_meaningful_reason?: BilingualText | null;
+}
+
+export interface FundamentalsPayload {
+  instrument_id: string;
+  currency: string;
+  as_of: string;
+  is_loss_making: boolean;
+  is_pre_revenue: boolean;
+  has_negative_equity: boolean;
+  has_high_dilution: boolean;
+  metrics: FundamentalMetricSummary[];
+  disclaimer: BilingualText;
+}
+
 export interface EvaluationReport {
   permanent_report_id: string;
   permanent_url_path: string;
@@ -115,6 +153,8 @@ export interface EvaluationReport {
   checks: CheckExplanation[];
   purification?: PurificationDisclosure | null;
   local_preview_inputs?: LocalPreviewInputs;
+  fund_breakdown?: FundHoldingsBreakdown;
+  fundamentals?: FundamentalsPayload;
 }
 
 export interface IndexItem {

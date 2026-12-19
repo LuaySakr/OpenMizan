@@ -1,0 +1,12 @@
+{
+  "fixture_id": "uk-lse-demo-001",
+  "data_origin": "DEMONSTRATION_FIXTURE_ONLY",
+  "disclaimer": "Synthetic non-US adapter demonstration fixture for UK LSE (XLON), IFRS, GBP. Does NOT claim live UK market coverage.",
+  "issuer_id": "uk-ch:00123456",
+  "instrument_id": "uk-xlon:GB000DEMO001",
+  "symbol": "DEMO",
+  "mic": "XLON",
+  "currency": "GBP",
+  "timezone": "Europe/London",
+  "taxonomy": "ifrs-full"
+}

@@ -277,7 +277,11 @@ def _evaluate_ratio_check(
     elif not passed:
         status = CheckStatus.FAIL
         rationale = check.fail_template
-        reasons = ("threshold_exceeded",)
+        reasons = ("lower_bound_threshold_exceeded",) if not num_fact.is_verified else ("threshold_exceeded",)
+    elif not num_fact.is_verified:
+        status = CheckStatus.INSUFFICIENT_DATA
+        rationale = check.unknown_template
+        reasons = ("unverified_partial_numerator",)
     else:
         status = CheckStatus.PASS
         rationale = check.pass_template

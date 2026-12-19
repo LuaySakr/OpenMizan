@@ -1,0 +1,35 @@
+{
+  "snapshots": {
+    "0000320193": {
+      "companyfacts": {
+        "raw_bytes": 3859564,
+        "raw_sha256": "f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad",
+        "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+        "subset_bytes": 246386,
+        "subset_file": "CIK0000320193_companyfacts_subset.json",
+        "subset_filter": "mapped concepts with end >= 2023-01-01",
+        "subset_sha256": "3852e05b3fd5ed92427cb8de6e431b261e26c0a4cc7142895cef8d53e81ef5d8"
+      },
+      "entity_name": "Apple Inc.",
+      "fetched_at": "2026-12-19T21:35:14.950821+00:00",
+      "rights": {
+        "attribution": "Source: U.S. SEC EDGAR",
+        "delay_seconds": 0,
+        "fixture_only": false,
+        "is_live": true,
+        "license": "U.S. Government Work (17 U.S.C. \u00a7 105, Public Domain)",
+        "provider": "U.S. Securities and Exchange Commission (EDGAR)",
+        "public_redistribution_allowed": true,
+        "retention_permitted": true
+      },
+      "submissions": {
+        "raw_bytes": 163517,
+        "raw_sha256": "b7cc005b52e4d6955b75f8141117e103fd8dc0bb608ea396e86cf605f0daa5ea",
+        "source_url": "https://data.sec.gov/submissions/CIK0000320193.json",
+        "subset_bytes": 37774,
+        "subset_file": "CIK0000320193_submissions.json",
+        "subset_sha256": "dc973f3227ac609ee9dc45f4248e189c2de6409d5b1ba8067d03c4a634673d73"
+      }
+    }
+  }
+}

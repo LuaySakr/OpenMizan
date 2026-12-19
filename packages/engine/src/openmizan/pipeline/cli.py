@@ -76,6 +76,14 @@ def _cmd_build_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_serve_local(args: argparse.Namespace) -> int:
+    from openmizan.api.handler import serve_local
+
+    print(f"Serving OpenMizan local HTTP API at http://{args.host}:{args.port}")
+    serve_local(host=args.host, port=args.port)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="openmizan", description="OpenMizan deterministic CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -100,6 +108,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument("--out-dir", default="data/published/reports")
     p_demo.add_argument("--effective-time", default="2026-12-19T00:00:00+00:00")
     p_demo.set_defaults(func=_cmd_build_demo)
+
+    p_srv = sub.add_parser("serve-local", help="Serve local HTTP API v2 mirror without AWS")
+    p_srv.add_argument("--host", default="127.0.0.1")
+    p_srv.add_argument("--port", type=int, default=8000)
+    p_srv.set_defaults(func=_cmd_serve_local)
 
     return parser
 

@@ -1,0 +1,18 @@
+{
+  "correction_id": "fixture-corr-001",
+  "target_instrument_id": "inst-fixture-001",
+  "target_fact_key": "interest_bearing_debt",
+  "effective_from": "2026-06-01",
+  "expires_at": "2027-06-01",
+  "supersedes_correction_id": null,
+  "provenance_url": "https://www.sec.gov/Archives/edgar/data/0000000001/example-note.htm",
+  "provenance_locator": "FIXTURE EXAMPLE ONLY — Note 8 Long-Term Debt Table",
+  "rationale_en": "Synthetic fixture example demonstrating the required PR-reviewed correction schema; NOT a real issuer correction.",
+  "rationale_ar": "مثال تجريبي يوضح بنية التصحيح المراجَع عبر طلب سحب؛ وليس تصحيحاً لشركة حقيقية.",
+  "submitted_by": "contributor-example",
+  "reviewed_by": "reviewer-example",
+  "reviewed_at": "2026-06-02",
+  "pr_url": "https://github.com/LuaySakr/OpenMizan/pull/1",
+  "verified_value": "125000000",
+  "currency": "USD"
+}

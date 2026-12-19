@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenMizan Evidence Correction Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "correction_id",
+    "target_instrument_id",
+    "target_fact_key",
+    "effective_from",
+    "provenance_url",
+    "provenance_locator",
+    "rationale_en",
+    "rationale_ar",
+    "submitted_by",
+    "reviewed_by",
+    "reviewed_at",
+    "pr_url",
+    "verified_value"
+  ],
+  "properties": {
+    "correction_id": { "type": "string", "minLength": 4 },
+    "target_instrument_id": { "type": "string", "minLength": 3 },
+    "target_fact_key": { "type": "string", "minLength": 2 },
+    "effective_from": { "type": "string", "format": "date" },
+    "expires_at": { "type": ["string", "null"], "format": "date" },
+    "supersedes_correction_id": { "type": ["string", "null"] },
+    "provenance_url": { "type": "string", "minLength": 8 },
+    "provenance_locator": { "type": "string", "minLength": 2 },
+    "rationale_en": { "type": "string", "minLength": 10 },
+    "rationale_ar": { "type": "string", "minLength": 5 },
+    "submitted_by": { "type": "string", "minLength": 2 },
+    "reviewed_by": { "type": "string", "minLength": 2 },
+    "reviewed_at": { "type": "string", "format": "date" },
+    "pr_url": { "type": "string", "minLength": 8 },
+    "verified_value": { "type": ["string", "boolean", "number"] },
+    "currency": { "type": ["string", "null"] }
+  }
+}

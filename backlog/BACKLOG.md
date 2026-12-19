@@ -18,6 +18,10 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | T12 | Full AWS Serverless CDK Stack, API/Worker Lambdas, Ops Runbook & Cost Estimate | T04, T08, T10 | high | reasoning | Antigravity Plan+Execute native routing | done | #12 | #26 |
 | T13 | International Non-US Adapter Proof (UK LSE / IFRS / GBP) & Acceptance Matrix | T11, T12 | medium | standard | Antigravity Plan+Execute native routing | done | #13 | #27 |
 | T14 | Clean-Checkout Verification, Demo Bundle Refresh, v0.1.0 Release & Final Report | T13 | low | cheap | Antigravity Plan+Execute native routing | done | #14 | #28 |
+| T15 | Live US SEC EDGAR Universe Search, On-Demand Stock Evaluation API & Full CLI/API Tests | T14 | high | reasoning | Antigravity Plan+Execute native routing | in_progress | #30 | — |
+| T16 | Full-Stack Bilingual Web UI (Live Stock Search/Lookup, URL Routing, DCF Matrix & Expanded E2E) | T15 | medium | standard | pending | pending | #31 | — |
+| T17 | Real AWS CDK Lambda Packaging, Full /v1/* API Gateway Routes & OIDC Deploy Wiring | T15 | high | reasoning | pending | pending | #32 | — |
+| T18 | Live Multi-Stock Verification (MSFT/NVDA), Live-Source Workflow Check & v0.2.0 Release | T16, T17 | low | standard | pending | pending | #33 | — |
 
 ## Model Routing Note
 

@@ -15,7 +15,7 @@ permissions:
 jobs:
   deploy-dev:
     name: Deploy Dev (dry-run guarded)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(vars.USE_GITHUB_HOSTED_RUNNERS == 'true' && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     environment: dev
     if: vars.AWS_DEPLOY_ROLE_ARN != ''
     steps:
@@ -44,7 +44,7 @@ jobs:
 
   deploy-prod:
     name: Promote Prod (requires environment approval)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(vars.USE_GITHUB_HOSTED_RUNNERS == 'true' && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     needs: [deploy-dev]
     environment: prod
     if: inputs.deploy_prod == true && vars.AWS_DEPLOY_ROLE_ARN != ''

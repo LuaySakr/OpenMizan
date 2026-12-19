@@ -1,0 +1,39 @@
+# Self-hosted ephemeral GitHub Actions runners (3 replicas) for OpenMizan.
+#
+# Usage:
+#   cp .env.runner.example .env.runner   # configure GH_RUNNER_PAT
+#   docker compose -f docker-compose.runner.yml up -d --build
+#   docker compose -f docker-compose.runner.yml ps
+#   docker compose -f docker-compose.runner.yml logs -f
+#   docker compose -f docker-compose.runner.yml down
+#
+# Security & isolation notes:
+# - Ephemeral mode (--ephemeral): each container handles one job, wipes _work,
+#   and re-registers cleanly.
+# - Unprivileged `runner` user with `no-new-privileges:true`.
+# - No host Docker socket mount and no shared _work volume across replicas.
+# - Fork pull requests are always forced to GitHub-hosted `ubuntu-latest` in
+#   .github/workflows/ci.yml.
+name: openmizan-runner
+
+services:
+  runner:
+    build:
+      context: ./ci/runner
+      dockerfile: Dockerfile
+    image: openmizan-actions-runner:local
+    env_file:
+      - .env.runner
+    environment:
+      RUNNER_LABELS: ${RUNNER_LABELS:-OpenMizan-local}
+      RUNNER_NAME_PREFIX: ${RUNNER_NAME_PREFIX:-openmizan}
+    restart: on-failure
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: "3"
+          memory: 4G
+    stop_grace_period: 45s

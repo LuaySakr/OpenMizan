@@ -53,3 +53,19 @@ cdk destroy OpenMizan-dev
 ```
 
 Because `StaticWebBucket`, `EvidenceSnapshotBucket`, and `MetadataTable` use `RemovalPolicy.RETAIN`, retained source snapshots and metadata survive stack teardown by default.
+
+## 7. Self-Hosted Docker CI Runners (3 Replicas)
+
+OpenMizan runs trusted same-repo CI jobs directly on 3 local ephemeral Docker runners (`docker-compose.runner.yml`, image `openmizan-actions-runner:local`, label `OpenMizan-local`) to avoid consuming GitHub Actions minutes.
+
+- **Security model**: unprivileged `runner` user, `no-new-privileges:true`, `--ephemeral` single-job containers that wipe `_work` after every job, **no** host Docker socket mount, **no** shared `_work` volume, and fork PRs always forced to `ubuntu-latest`.
+- **Start / inspect / stop**:
+  ```bash
+  cp .env.runner.example .env.runner   # set GH_RUNNER_PAT (Administration: Read & Write)
+  docker compose -f docker-compose.runner.yml up -d --build
+  docker compose -f docker-compose.runner.yml ps
+  docker compose -f docker-compose.runner.yml logs -f
+  docker compose -f docker-compose.runner.yml down
+  ```
+- **Fallback to GitHub-hosted runners**: set repository variable `USE_GITHUB_HOSTED_RUNNERS=true` (`gh variable set USE_GITHUB_HOSTED_RUNNERS --body true`); set back to `false` or delete it to return to local runners.
+- **Note**: if the local containers are stopped while `USE_GITHUB_HOSTED_RUNNERS` is unset/false, same-repo CI jobs wait in queue until the containers come back online.

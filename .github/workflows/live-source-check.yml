@@ -11,7 +11,7 @@ permissions:
 jobs:
   check-public-sources:
     name: Verify Public-Domain Source Endpoints
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJson(vars.USE_GITHUB_HOSTED_RUNNERS == 'true' && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

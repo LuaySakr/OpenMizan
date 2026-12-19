@@ -6,10 +6,10 @@ from __future__ import annotations
 import json
 import sys
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from decimal import Decimal
 from openmizan.adapters.sec_nport import load_nport_file
 from openmizan.fundamentals import compute_fundamentals
 from openmizan.instruments.fund import evaluate_fund

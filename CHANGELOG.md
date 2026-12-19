@@ -6,6 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `T09`: Local-only personal exclusion preferences engine (Python + TypeScript parity) and `PreferencesDrawer` UI separating medical vs recreational cannabis, 9 country relationship types, direct/indirect scope, 3-state evidence, `exclude_unknowns` non-religious policy label, reset & JSON import/export, and strict base-verdict invariance.
 - `T08`: Auditable PR-reviewed evidence corrections (`docs/CORRECTIONS_PROCESS.md`, `data/corrections/schema.json`, `openmizan.adapters.corrections`), self-approval/expiry/supersession validation, historical as-of byte-identical replay tests, and cascading issuer-to-fund `DependencyGraph`.
 - `T07`: Explicit 17-family instrument coverage matrix (`docs/INSTRUMENT_COVERAGE_MATRIX.md`) and structural-first evaluator registry (`openmizan.instruments.registry`) covering common equity, preferred shares, conventional bonds, ADRs, REITs, ETFs, mutual funds, closed-end funds, leveraged/inverse ETFs, ETNs, options, futures, composite units, and explicitly `UNSUPPORTED` families (warrants, rights, sukuk, other).
 - `T06`: US universe reconciliation across `XNAS`/`XNYS`/`XASE`/`ARCX`/`BATS`/`IEXG`/`OTCM` (OTC distinction, missing-filing non-omission, ticker reuse, multi-class CIK separation, Nasdaq Trader marked `INTERNAL_RECONCILIATION_ONLY`) and public-domain Fed H.10 + ECB `eurofxref` FX adapters (mandatory `"Source: ECB statistics"` attribution).

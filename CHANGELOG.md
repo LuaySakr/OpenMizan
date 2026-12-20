@@ -3,6 +3,12 @@
 All notable changes to OpenMizan are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-20
+
+### Added
+- `T22`: Added clearly badged fictional demonstration equity `DEMO-PASS` (`DEMONSTRATION_FIXTURE_ONLY`) generated through the real AAOIFI SS 21 engine and 4 peer-reviewed `EvidenceCorrection` records (`6/6` `PASS`, debt `12.00%`, deposits `8.50%` upper bound / `5.00%` lower bound, prohibited income `1.25%`, Clause `3/4/6` purification `0.125000 USD`), without fabricating any real-company ruling.
+- `T22`: Added `PASS` filter option to Market List, `DEMO FIXTURE` provenance labels across Home/Market List/`ReportView` (with local-only manual price preview guard), audited PR correction attribution in `CheckCard`, and Playwright E2E + axe verification on `DEMO-PASS`.
+
 ## [0.2.1] - 2026-12-20
 
 ### Fixed

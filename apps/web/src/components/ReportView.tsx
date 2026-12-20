@@ -127,7 +127,9 @@ export function ReportView({
       ? t(lang, "originLiveFetch")
       : report.data_origin === "REAL_SEC_EDGAR_SNAPSHOT"
         ? t(lang, "originSnapshot")
-        : t(lang, "originFixture");
+        : report.data_origin === "DEMONSTRATION_FIXTURE_ONLY"
+          ? t(lang, "originDemoFixture")
+          : t(lang, "originFixture");
 
   const handleApplyPrice = async () => {
     const parsed = Number(manualPrice);
@@ -137,7 +139,12 @@ export function ReportView({
     }
     setAppliedPrice(parsed);
     setPriceError(null);
-    if (apiAvailable && onReportUpdated && (report.identity.cik || symbol)) {
+    if (
+      apiAvailable &&
+      onReportUpdated &&
+      report.data_origin !== "DEMONSTRATION_FIXTURE_ONLY" &&
+      (report.identity.cik || symbol)
+    ) {
       setPriceBusy(true);
       try {
         const updated = await evaluateManualPriceApi(

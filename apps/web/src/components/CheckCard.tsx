@@ -93,6 +93,18 @@ export function CheckCard({ lang, check }: CheckCardProps) {
                     ) : (
                       <Bdi>{ev.locator.document_url}</Bdi>
                     )}
+                    {ev.correction_id ? (
+                      <>
+                        {" ("}
+                        {t(lang, "auditedCorrection")}: <Bdi>{ev.correction_id}</Bdi>
+                        {ev.correction_reviewer ? (
+                          <>
+                            , {t(lang, "reviewerLabel")}: <Bdi>{ev.correction_reviewer}</Bdi>
+                          </>
+                        ) : null}
+                        {")"}
+                      </>
+                    ) : null}
                   </li>
                 ))}
               </ul>

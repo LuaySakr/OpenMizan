@@ -357,6 +357,7 @@ export function App({ donationUrl }: AppProps) {
                 data-testid="market-verdict-filter"
               >
                 <option value="ALL">{lang === "ar" ? "كل النتائج" : "All Verdicts"}</option>
+                <option value="PASS">PASS</option>
                 <option value="FAIL">FAIL</option>
                 <option value="PENDING_REVIEW">PENDING_REVIEW</option>
                 <option value="INSUFFICIENT_DATA">INSUFFICIENT_DATA</option>
@@ -378,6 +379,12 @@ export function App({ donationUrl }: AppProps) {
                     — {lang === "ar" && item.name_ar ? item.name_ar : item.name_en}
                     <div className="muted small">
                       <Bdi>{item.mic}</Bdi> · <Bdi>{item.instrument_family}</Bdi>
+                      {item.data_origin === "DEMONSTRATION_FIXTURE_ONLY" ? (
+                        <>
+                          {" · "}
+                          <span>{t(lang, "availabilityDemoFixture")}</span>
+                        </>
+                      ) : null}
                     </div>
                   </div>
                   {item.verdict ? <StatusBadge lang={lang} status={item.verdict} /> : null}
@@ -516,9 +523,11 @@ export function App({ donationUrl }: AppProps) {
                       <div className="muted small">
                         <Bdi>{item.mic}</Bdi> · <Bdi>{item.instrument_family}</Bdi> ·{" "}
                         <span>
-                          {item.availability === "ON_DEMAND_SEC"
-                            ? t(lang, "availabilityOnDemand")
-                            : t(lang, "availabilityPublished")}
+                          {item.data_origin === "DEMONSTRATION_FIXTURE_ONLY"
+                            ? t(lang, "availabilityDemoFixture")
+                            : item.availability === "ON_DEMAND_SEC"
+                              ? t(lang, "availabilityOnDemand")
+                              : t(lang, "availabilityPublished")}
                         </span>
                       </div>
                     </div>

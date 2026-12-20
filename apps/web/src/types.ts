@@ -24,6 +24,9 @@ export interface EvidenceLink {
   locator: FactLocator;
   snapshot_sha256: string;
   source_is_live: boolean;
+  correction_id?: string | null;
+  correction_reviewer?: string | null;
+  correction_pr_url?: string | null;
 }
 
 export interface CheckExplanation {

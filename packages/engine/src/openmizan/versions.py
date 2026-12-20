@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "0.2.1"
+APP_VERSION = "0.2.2"
 SCHEMA_VERSION = "1.0.0"
 RULE_VERSION = "aaoifi-ss21-2026.1"
 DATA_VERSION = "2026.12"

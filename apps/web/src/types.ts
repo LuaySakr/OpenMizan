@@ -18,12 +18,16 @@ export interface FactLocator {
 export interface EvidenceLink {
   fact_key: string;
   display_value: string;
+  original_value?: string | null;
   currency?: string | null;
+  period_start?: string | null;
   period_end: string;
   filed_date: string;
   locator: FactLocator;
   snapshot_sha256: string;
+  is_verified?: boolean;
   source_is_live: boolean;
+  detail_note?: BilingualText | null;
   correction_id?: string | null;
   correction_reviewer?: string | null;
   correction_pr_url?: string | null;
@@ -149,6 +153,14 @@ export interface EvaluationReport {
     is_otc: boolean;
     currency: string;
     instrument_family: string;
+    sic_code?: string | null;
+    sic_description?: string | null;
+    country_of_incorporation?: string | null;
+    fiscal_year_end?: string | null;
+    entity_type?: string | null;
+    sec_filings_url?: string | null;
+    latest_annual_filing_url?: string | null;
+    latest_annual_filing_date?: string | null;
     symbols: { symbol: string; mic: string; effective_from: string; effective_to?: string | null }[];
   };
   verdict: string;

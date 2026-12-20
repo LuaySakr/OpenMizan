@@ -448,6 +448,42 @@
       "status": "done",
       "issue_ref": "#47",
       "pr_ref": "#49"
+    },
+    {
+      "id": "T25",
+      "title": "Surface Stock-Specific Evidence Details & Matching Primary References Across All Checks",
+      "scope": "Extend SecurityIdentity, Fact, and CheckEvidenceLink with optional bilingual stock-specific evidence details and primary SEC reference metadata (SIC description, fiscal year end, incorporation, SEC filings & latest annual filing URLs, Exhibit 3.1 charter reference cue, unmapped SIC cue, exact XBRL breakdowns, manual-price share-count linkage, and conservative deposits upper-bound visibility before price entry).",
+      "dependencies": ["T24"],
+      "risk": "medium",
+      "acceptance_criteria": [
+        "All checks on AAPL and NVDA (with/without manual price) emit non-empty bilingual detail_note and matching primary references",
+        "Unmapped SIC and Exhibit 3.1 charter reference-only cues stay PENDING_REVIEW and never override audited PR corrections",
+        "All existing verdicts, strict historical replay, reproducibility, ruff, mypy --strict, and pytest suites pass"
+      ],
+      "test_command": "make policy && make lint && make typecheck && .venv/bin/python scripts/check_reproducibility.py && .venv/bin/pytest packages/engine/tests",
+      "recommended_model_tier": "reasoning",
+      "observed_model_usage": "Antigravity Plan+Execute native routing",
+      "status": "done",
+      "issue_ref": "#50",
+      "pr_ref": "#51"
+    },
+    {
+      "id": "T26",
+      "title": "Bilingual Stock Data & Matching Primary Reference UI, E2E + Axe & v0.2.4 Release",
+      "scope": "Add issuer profile metadata row, always-visible compact stock-data & reference preview strip on every CheckCard, structured side-by-side Stock Data vs Primary Reference matching cards when expanded, Expand/Collapse All evidence toggle toolbar, updated unit/Playwright E2E + axe-core tests, version bump to 0.2.4, refreshed demo/Lambda bundles, and v0.2.4 release.",
+      "dependencies": ["T25"],
+      "risk": "low",
+      "acceptance_criteria": [
+        "Issuer profile row displays SIC code/description, incorporation, fiscal year end, and direct SEC filings links",
+        "Each CheckCard shows stock data paired with clickable primary filing/PR references and supports Expand/Collapse All",
+        "EN LTR and AR RTL Playwright E2E + axe-core pass with 0 critical/serious violations and v0.2.4 serves live on port 8765"
+      ],
+      "test_command": "make check && npm --prefix apps/web run test:e2e && npm --prefix infra/cdk run synth",
+      "recommended_model_tier": "standard",
+      "observed_model_usage": "Antigravity Plan+Execute native routing",
+      "status": "done",
+      "issue_ref": "#52",
+      "pr_ref": "pending"
     }
   ]
 }

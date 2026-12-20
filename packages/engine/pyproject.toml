@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openmizan-engine"
-version = "0.2.3"
+version = "0.2.4"
 description = "Deterministic, zero-AI bilingual domain engine for exchange-traded instrument research."
 requires-python = ">=3.12"
 dependencies = [

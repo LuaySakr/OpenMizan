@@ -28,6 +28,8 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | T22 | Add Clearly Badged 6/6 Passing Demonstration Equity Fixture (DEMO-PASS), PASS Market Filter & Audited Correction Display | T21 | low | standard | Antigravity Plan+Execute native routing | done | #44 | #45 |
 | T23 | Remove DEMO-PASS, Commit Real NVDA Snapshot + 4 LuaySakr-Reviewed Corrections & Independent SEC Quantitative-Only Ruleset | T22 | high | reasoning | Antigravity Plan+Execute native routing | done | #46 | #48 |
 | T24 | Bilingual Methodology/Ruleset Selector UI, Clean Metric Formatting, E2E + Axe & v0.2.3 Release | T23 | low | standard | Antigravity Plan+Execute native routing | done | #47 | #49 |
+| T25 | Surface Stock-Specific Evidence Details & Matching Primary References Across All Checks | T24 | medium | reasoning | Antigravity Plan+Execute native routing | done | #50 | #51 |
+| T26 | Bilingual Stock Data & Matching Primary Reference UI, E2E + Axe & v0.2.4 Release | T25 | low | standard | Antigravity Plan+Execute native routing | done | #52 | pending |
 
 ## Model Routing Note
 

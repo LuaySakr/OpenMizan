@@ -15,12 +15,20 @@ test("full bilingual EN/AR flows, manual price, DCF 5x5 matrix, prefs persistenc
     axeEnHome.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
   ).toEqual([]);
 
-  // Search AAPL & inspect report + expandable evidence
+  // Search AAPL & inspect report + issuer profile metadata + stock-data strip + expandable matching panel
   await page.getByRole("searchbox").fill("AAPL");
   await page.getByRole("button", { name: /AAPL/ }).click();
   await expect(page.getByText("Interest-Bearing Borrowing Ratio")).toBeVisible();
+  await expect(page.getByTestId("issuer-profile-meta")).toContainText("3571");
+  await expect(page.getByTestId("issuer-profile-meta")).toContainText("Electronic Computers");
+  await expect(
+    page.getByTestId("issuer-profile-meta").getByRole("link", { name: /SEC EDGAR Filings/ }),
+  ).toBeVisible();
+  await expect(page.getByTestId("check-stock-summary").first()).toContainText("SIC 3571");
   await page.getByRole("button", { name: "Show evidence & formula" }).first().click();
   await expect(page.getByText("primary_activity_permissible == true")).toBeVisible();
+  await expect(page.getByTestId("evidence-match-list").first()).toContainText("Stock Data");
+  await expect(page.getByTestId("evidence-match-list").first()).toContainText("Primary Reference");
 
   // Verdict breakdown banner explains blocking checks transparently
   await expect(page.getByTestId("verdict-breakdown")).toBeVisible();
@@ -100,11 +108,22 @@ test("full bilingual EN/AR flows, manual price, DCF 5x5 matrix, prefs persistenc
   await expect(page.getByRole("button", { name: /NVDA/ })).toBeVisible();
   await page.getByRole("button", { name: /NVDA/ }).click();
   await expect(page.getByText("NVIDIA CORP")).toBeVisible();
+  await expect(page.getByTestId("issuer-profile-meta")).toContainText("3674");
+  await expect(page.getByTestId("issuer-profile-meta")).toContainText("Semiconductors & Related Devices");
+  await expect(page.getByTestId("check-stock-summary")).toHaveCount(6);
   await expect(page.getByTestId("verdict-breakdown")).toContainText("3/4/2");
+  // Expand all 6 checks to match stock data with primary filings and PR corrections, then collapse all
+  await page.getByTestId("toggle-all-evidence-btn").click();
+  await expect(page.getByTestId("evidence-match-list")).toHaveCount(6);
+  await expect(page.getByTestId("evidence-match-list").nth(1)).toContainText("Article III");
+  await expect(page.getByTestId("evidence-match-list").nth(1).getByRole("link", { name: /View reviewed PR/ })).toBeVisible();
+  await expect(page.getByTestId("evidence-match-list").nth(0).getByRole("link", { name: /Open primary filing/ })).toBeVisible();
   const axeEnNvda = await new AxeBuilder({ page }).analyze();
   expect(
     axeEnNvda.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
   ).toEqual([]);
+  await page.getByTestId("toggle-all-evidence-btn").click();
+  await expect(page.getByTestId("evidence-match-list")).toHaveCount(0);
 
   // Vanguard ETF residual card (reset MIC and verdict filters back to ALL)
   await page.getByTestId("nav-market").click();

@@ -318,9 +318,9 @@
       "test_command": ".venv/bin/python scripts/build_lambda_bundle.py && pnpm --dir infra/cdk run typecheck && pnpm --dir infra/cdk run test && pnpm --dir infra/cdk run synth",
       "recommended_model_tier": "reasoning",
       "observed_model_usage": "Antigravity Plan+Execute native routing",
-      "status": "in_progress",
+      "status": "done",
       "issue_ref": "#32",
-      "pr_ref": null
+      "pr_ref": "#36"
     },
     {
       "id": "T18",
@@ -335,10 +335,10 @@
       ],
       "test_command": "make check && pnpm --dir apps/web run test:e2e && pnpm --dir infra/cdk run synth",
       "recommended_model_tier": "standard",
-      "observed_model_usage": "pending",
-      "status": "pending",
+      "observed_model_usage": "Antigravity Plan+Execute native routing",
+      "status": "done",
       "issue_ref": "#33",
-      "pr_ref": null
+      "pr_ref": "#37"
     }
   ]
 }

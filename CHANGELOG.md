@@ -3,9 +3,10 @@
 All notable changes to OpenMizan are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-20
 
 ### Added
+- `T18`: Version bump to `0.2.0`, refreshed demo bundle, `make dev` full-stack documentation, live `live-source-check.yml` workflow verification on local Docker runners, live `MSFT`/`NVDA` SEC EDGAR lookup & DCF API verification, and immutable `v0.2.0` release.
 - `T17`: Real AWS Lambda asset packaging (`scripts/build_lambda_bundle.py`), `api_entrypoint.handler` / `worker_entrypoint.handler` replacing inline CDK stubs, all 9 HTTP API v2 `/v1/*` routes with CORS, updated CDK assertions, and pinned `aws-actions/configure-aws-credentials` (`v6.3.3`) OIDC deploy workflow.
 - `T16`: Full-stack bilingual web app wired to live `/v1/*` API (`make dev` launcher + Vite proxy) with transparent offline fallback, on-demand SEC EDGAR lookup for any US ticker/CIK, URL deep-linking, 5×5 FCFF DCF sensitivity matrix, 17-family coverage table on Methodology, and expanded unit + Playwright E2E + axe suite.
 - `T15`: Live US SEC EDGAR universe search & on-demand stock evaluation service (`LiveSecLookupService`), shared `build_enriched_report_payload`, new API routes (`GET /v1/lookup/{symbol_or_cik}`, `POST /v1/evaluate/live`, CORS `OPTIONS`, full DCF 5x5 sensitivity matrix & conditional band), and expanded API/loopback/CLI/`market_data` test coverage.

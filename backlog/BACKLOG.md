@@ -20,8 +20,8 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | T14 | Clean-Checkout Verification, Demo Bundle Refresh, v0.1.0 Release & Final Report | T13 | low | cheap | Antigravity Plan+Execute native routing | done | #14 | #28 |
 | T15 | Live US SEC EDGAR Universe Search, On-Demand Stock Evaluation API & Full CLI/API Tests | T14 | high | reasoning | Antigravity Plan+Execute native routing | done | #30 | #34 |
 | T16 | Full-Stack Bilingual Web UI (Live Stock Search/Lookup, URL Routing, DCF Matrix & Expanded E2E) | T15 | medium | standard | Antigravity Plan+Execute native routing | done | #31 | #35 |
-| T17 | Real AWS CDK Lambda Packaging, Full /v1/* API Gateway Routes & OIDC Deploy Wiring | T15 | high | reasoning | Antigravity Plan+Execute native routing | in_progress | #32 | — |
-| T18 | Live Multi-Stock Verification (MSFT/NVDA), Live-Source Workflow Check & v0.2.0 Release | T16, T17 | low | standard | pending | pending | #33 | — |
+| T17 | Real AWS CDK Lambda Packaging, Full /v1/* API Gateway Routes & OIDC Deploy Wiring | T15 | high | reasoning | Antigravity Plan+Execute native routing | done | #32 | #36 |
+| T18 | Live Multi-Stock Verification (MSFT/NVDA), Live-Source Workflow Check & v0.2.0 Release | T16, T17 | low | standard | Antigravity Plan+Execute native routing | done | #33 | #37 |
 
 ## Model Routing Note
 

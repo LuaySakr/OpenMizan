@@ -105,6 +105,7 @@ def apply_corrections_to_facts(
                     c.reviewed_at.year, c.reviewed_at.month, c.reviewed_at.day, 23, 0, tzinfo=UTC
                 ),
                 normalization_note=c.rationale_en,
+                normalization_note_ar=c.rationale_ar,
                 parser_version=PARSER_VERSION,
                 locator=FactLocator(
                     document_url=c.provenance_url,

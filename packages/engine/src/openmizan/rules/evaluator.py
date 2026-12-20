@@ -61,12 +61,14 @@ def _select_latest_eligible_fact(
     candidates = [f for f in facts if f.fact_key == fact_key and f.filed_date <= cutoff]
     if not candidates:
         return None
+    non_null = [f for f in candidates if f.value is not None]
+    pool = non_null if non_null else candidates
 
     def _sort_key(f: Fact) -> tuple[date, date, datetime, str, str]:
         return (f.period_end, f.filed_date, f.known_at, f.locator.accession or "", f.snapshot_sha256)
 
-    candidates.sort(key=_sort_key)
-    latest_overall = candidates[-1]
+    pool.sort(key=_sort_key)
+    latest_overall = pool[-1]
     if latest_overall.is_verified:
         return latest_overall
 
@@ -74,7 +76,7 @@ def _select_latest_eligible_fact(
     # takes precedence, while a newer unverified filing AFTER the correction review remains visible.
     audited = [
         f
-        for f in candidates
+        for f in pool
         if f.is_verified
         and f.correction_id is not None
         and f.correction_reviewer is not None
@@ -90,18 +92,30 @@ def _make_evidence_link(fact: Fact) -> CheckEvidenceLink:
     if isinstance(fact.value, Decimal):
         display_val = _fmt_exact(fact.value)
     elif fact.value is None:
-        display_val = "null"
+        display_val = fact.original_value or "unverified"
     else:
         display_val = str(fact.value)
+    detail_note = (
+        BilingualText(
+            en=fact.normalization_note,
+            ar=fact.normalization_note_ar or fact.normalization_note,
+        )
+        if fact.normalization_note
+        else None
+    )
     return CheckEvidenceLink(
         fact_key=fact.fact_key,
         display_value=display_val,
+        original_value=fact.original_value,
         currency=fact.currency,
+        period_start=fact.period_start,
         period_end=fact.period_end,
         filed_date=fact.filed_date,
         locator=fact.locator,
         snapshot_sha256=fact.snapshot_sha256,
+        is_verified=fact.is_verified,
         source_is_live=fact.source_is_live,
+        detail_note=detail_note,
         correction_id=fact.correction_id,
         correction_reviewer=fact.correction_reviewer,
         correction_pr_url=fact.correction_pr_url,
@@ -129,6 +143,15 @@ def _evaluate_ratio_check(
     den_fact = facts_by_key.get(check.denominator_fact)
     upper_fact = facts_by_key.get(f"{check.numerator_fact}_upper_bound")
     evidence = tuple(_make_evidence_link(f) for f in (num_fact, den_fact) if f is not None)
+    shares_fact = facts_by_key.get("total_shares_outstanding")
+    if (
+        den_fact is not None
+        and den_fact.fact_key == "market_cap"
+        and den_fact.locator.document_url == "local://manual-price-input"
+        and shares_fact is not None
+        and shares_fact.fact_key not in {e.fact_key for e in evidence}
+    ):
+        evidence = (*evidence, _make_evidence_link(shares_fact))
     threshold_dec = _to_decimal(check.threshold) if not isinstance(check.threshold, tuple) else None
     threshold_display = _fmt_ratio_pct(threshold_dec) if threshold_dec is not None else None
     assumptions = BilingualText(
@@ -295,6 +318,15 @@ def _evaluate_ratio_check(
                 unresolved_facts=(check.numerator_fact,),
                 reason_codes=("unverified_partial_numerator",),
             )
+
+    # Surface conservative upper bound (e.g. cash + securities) even before market_cap is supplied.
+    if (
+        den_fact is None
+        and upper_fact is not None
+        and (num_fact is None or not num_fact.is_verified)
+        and upper_fact.fact_key not in {e.fact_key for e in evidence}
+    ):
+        evidence = (*evidence, _make_evidence_link(upper_fact))
 
     if unresolved or num_fact is None or den_fact is None or threshold_dec is None:
         return CheckExplanation(

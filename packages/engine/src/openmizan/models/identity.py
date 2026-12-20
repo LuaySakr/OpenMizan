@@ -89,6 +89,12 @@ class SecurityIdentity(BaseModel):
     corporate_actions: tuple[CorporateAction, ...] = ()
     sic_code: str | None = None
     country_of_incorporation: str | None = None
+    sic_description: str | None = None
+    fiscal_year_end: str | None = None
+    entity_type: str | None = None
+    sec_filings_url: str | None = None
+    latest_annual_filing_url: str | None = None
+    latest_annual_filing_date: date | None = None
 
     def active_symbol(self, as_of: date) -> str | None:
         for entry in self.symbols:

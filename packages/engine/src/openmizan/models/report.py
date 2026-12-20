@@ -23,12 +23,16 @@ class CheckEvidenceLink(BaseModel):
 
     fact_key: str
     display_value: str
+    original_value: str | None = None
     currency: str | None = None
+    period_start: date | None = None
     period_end: date
     filed_date: date
     locator: FactLocator
     snapshot_sha256: str
+    is_verified: bool = True
     source_is_live: bool = False
+    detail_note: BilingualText | None = None
     correction_id: str | None = None
     correction_reviewer: str | None = None
     correction_pr_url: str | None = None

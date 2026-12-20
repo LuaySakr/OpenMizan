@@ -1,0 +1,18 @@
+{
+  "correction_id": "nvda-2026-charter",
+  "target_instrument_id": "us-eq:0001045810:NVDA",
+  "target_fact_key": "charter_prohibits_non_compliant_core",
+  "effective_from": "2026-01-25",
+  "expires_at": "2027-04-30",
+  "supersedes_correction_id": null,
+  "provenance_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581022000036/nvidia-restatedcertificate.htm",
+  "provenance_locator": "Exhibit 3.1 Restated Certificate of Incorporation (10-K 0001045810-22-000036, incorporated by reference in FY2026 10-K), Article III",
+  "rationale_en": "Reviewed Exhibit 3.1 Restated Certificate of Incorporation Article III: standard Delaware general-purpose clause stating no prohibited core activities (interest-based banking, alcohol, pork, or gambling); zero preferred stock outstanding as of 2026-10-25.",
+  "rationale_ar": "مراجعة المادة الثالثة من شهادة التأسيس المعدلة (Exhibit 3.1): نص عام وفق قانون ولاية ديلاوير لا يتضمن أي أنشطة أساسية محرمة (كالربا أو الكحول أو القمار) ولا توجد أسهم ممتازة مصدرة حتى 2026-10-25.",
+  "submitted_by": "openmizan-evidence-prep",
+  "reviewed_by": "LuaySakr",
+  "reviewed_at": "2026-12-19",
+  "pr_url": "https://github.com/LuaySakr/OpenMizan/pull/48",
+  "verified_value": true,
+  "currency": null
+}

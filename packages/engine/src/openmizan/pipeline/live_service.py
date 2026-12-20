@@ -396,6 +396,7 @@ class LiveSecLookupService:
         manual_price: Decimal | None = None,
         manual_price_date: date | None = None,
         effective_time: datetime | None = None,
+        ruleset_id: str | None = None,
     ) -> dict[str, Any]:
         """Resolve any US ticker or CIK, fetch SEC EDGAR filings if needed, and return enriched report."""
         eff = effective_time or datetime.now(UTC)
@@ -410,6 +411,7 @@ class LiveSecLookupService:
             manual_price=manual_price,
             manual_price_date=manual_price_date,
             corrections=corrections,
+            ruleset_id=ruleset_id,
             data_origin="LIVE_SEC_EDGAR_FETCH" if fetched_live else "REAL_SEC_EDGAR_SNAPSHOT",
             is_live=fetched_live,
         )

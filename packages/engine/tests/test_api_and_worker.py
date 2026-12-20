@@ -39,7 +39,46 @@ def test_api_endpoints_and_input_bounds(tmp_path: Path) -> None:
         lookup_service=svc,
     )
     assert health["statusCode"] == 200
-    assert json.loads(health["body"])["live_sec_enabled"] is False
+    health_body = json.loads(health["body"])
+    assert health_body["live_sec_enabled"] is False
+    assert "app_version" in health_body
+
+    rulesets = handle_api_event(
+        {"rawPath": "/v1/rulesets", "requestContext": {"http": {"method": "GET"}}},
+        lookup_service=svc,
+    )
+    assert rulesets["statusCode"] == 200
+    rids = [r["ruleset_id"] for r in json.loads(rulesets["body"])["rulesets"]]
+    assert rids == ["aaoifi-ss21", "sec-quant-ss21"]
+
+    bad_rs = handle_api_event(
+        {
+            "rawPath": "/v1/lookup/NVDA",
+            "queryStringParameters": {"ruleset_id": "no-such-ruleset"},
+            "requestContext": {"http": {"method": "GET"}},
+        },
+        lookup_service=svc,
+    )
+    assert bad_rs["statusCode"] == 422
+    assert json.loads(bad_rs["body"])["error"] == "unknown_ruleset"
+
+    quant_nvda = handle_api_event(
+        {
+            "rawPath": "/v1/lookup/NVDA",
+            "queryStringParameters": {
+                "manual_price": "135.00",
+                "manual_price_date": "2026-12-18",
+                "ruleset_id": "sec-quant-ss21",
+            },
+            "requestContext": {"http": {"method": "GET"}},
+        },
+        lookup_service=svc,
+    )
+    assert quant_nvda["statusCode"] == 200
+    q_body = json.loads(quant_nvda["body"])
+    assert q_body["ruleset_id"] == "sec-quant-ss21"
+    assert q_body["verdict"] == "PASS"
+    assert q_body["coverage"]["verified_mandatory_checks"] == 4
 
     cov = handle_api_event(
         {"rawPath": "/v1/instruments/coverage", "requestContext": {"http": {"method": "GET"}}},

@@ -1,0 +1,18 @@
+{
+  "correction_id": "nvda-2026-tradability",
+  "target_instrument_id": "us-eq:0001045810:NVDA",
+  "target_fact_key": "tangible_asset_tradability_verified",
+  "effective_from": "2026-10-25",
+  "expires_at": "2027-04-30",
+  "supersedes_correction_id": null,
+  "provenance_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm",
+  "provenance_locator": "FY2027 Q3 Form 10-Q (0001045810-26-000101), Condensed Consolidated Balance Sheets as of Oct 25, 2026: non-monetary assets $237,643M / $372,188M (63.85%)",
+  "rationale_en": "Reviewed FY2027 Q3 Form 10-Q balance sheet (2026-10-25): out of $372,188M total assets, monetary items (cash $29,089M + marketable debt securities $24,423M + accounts receivable $81,033M) equal $134,545M (36.15%), leaving $237,643M (63.85%) non-monetary assets (inventory, PP&E, leases, goodwill, intangibles, equity investments, other).",
+  "rationale_ar": "مراجعة قائمة المركز المالي في التقرير الربعي FY2027 Q3 Form 10-Q كما في 2026-10-25: من إجمالي أصول 372,188 مليون دولار، تبلغ الأصول النقدية والديون 134,545 مليون دولار (36.15%) والأصول غير النقدية 237,643 مليون دولار (63.85%).",
+  "submitted_by": "openmizan-evidence-prep",
+  "reviewed_by": "LuaySakr",
+  "reviewed_at": "2026-12-19",
+  "pr_url": "https://github.com/LuaySakr/OpenMizan/pull/48",
+  "verified_value": true,
+  "currency": null
+}

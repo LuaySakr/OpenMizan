@@ -14,7 +14,8 @@ from openmizan.adapters.corrections import (
     load_corrections_dir,
 )
 from openmizan.models import CheckStatus, Fact, FactLocator, SecurityIdentity, VerdictStatus
-from openmizan.rules import evaluate_aaoifi_ss21
+from openmizan.pipeline import evaluate_sec_snapshot, load_sec_fixture_pair
+from openmizan.rules import evaluate_aaoifi_ss21, evaluate_ruleset, load_ruleset_by_id
 
 EFF_TIME = datetime(2026, 6, 15, 12, 0, tzinfo=UTC)
 LOC = FactLocator(
@@ -291,3 +292,74 @@ def test_audited_corrections_unlock_overall_pass_and_purification(tmp_path: Path
     assert report.purification is not None
     assert report.purification.applicable is True
     assert report.purification.per_share_display == "0.125000 USD"
+
+
+def test_real_nvda_passes_strict_aaoifi_with_committed_corrections_and_quant_ruleset_behaves() -> None:
+    fixtures_dir = Path(__file__).resolve().parents[3] / "data" / "fixtures" / "sec"
+    corrections = load_corrections_dir(Path(__file__).resolve().parents[3] / "data" / "corrections")
+    eff = datetime(2026, 12, 20, 0, 0, tzinfo=UTC)
+
+    # Real NVDA passes all 6/6 strict AAOIFI SS 21 checks using committed LuaySakr-reviewed corrections
+    sub_n, cf_n, sha_n = load_sec_fixture_pair(fixtures_dir, "0001045810")
+    nvda_strict, _ = evaluate_sec_snapshot(
+        sub_n,
+        cf_n,
+        sha_n,
+        eff,
+        manual_price=Decimal("135.00"),
+        manual_price_date=date(2026, 12, 18),
+        corrections=corrections,
+        ruleset_id="aaoifi-ss21",
+    )
+    assert nvda_strict.verdict == VerdictStatus.PASS
+    assert nvda_strict.coverage.verified_mandatory_checks == 6
+    assert nvda_strict.purification is not None and nvda_strict.purification.applicable is True
+
+    # Under independent SEC Quantitative-Only ruleset, JPM fails BOTH SIC and interest income ratio
+    sub_j, cf_j, sha_j = load_sec_fixture_pair(fixtures_dir, "0000019617")
+    jpm_quant, _ = evaluate_sec_snapshot(
+        sub_j,
+        cf_j,
+        sha_j,
+        eff,
+        manual_price=Decimal("240.00"),
+        manual_price_date=date(2026, 12, 18),
+        ruleset_id="sec-quant-ss21",
+    )
+    assert jpm_quant.verdict == VerdictStatus.FAIL
+    assert "fail:quant_sic_activity_screen" in jpm_quant.verdict_reasons
+    assert "fail:quant_3_4_4_interest_income_ratio" in jpm_quant.verdict_reasons
+
+    # AAPL lacks positive XBRL interest_income -> stays INSUFFICIENT_DATA on sec-quant-ss21 (never zero!)
+    sub_a, cf_a, sha_a = load_sec_fixture_pair(fixtures_dir, "0000320193")
+    aapl_quant, _ = evaluate_sec_snapshot(
+        sub_a,
+        cf_a,
+        sha_a,
+        eff,
+        manual_price=Decimal("225.00"),
+        manual_price_date=date(2026, 12, 18),
+        ruleset_id="sec-quant-ss21",
+    )
+    assert aapl_quant.verdict == VerdictStatus.INSUFFICIENT_DATA
+    inc_check = next(c for c in aapl_quant.checks if c.check_id == "quant_3_4_4_interest_income_ratio")
+    assert inc_check.status == CheckStatus.INSUFFICIENT_DATA
+
+    # Negative net interest expense numerator is rejected cleanly as INSUFFICIENT_DATA
+    quant_rs = load_ruleset_by_id("sec-quant-ss21")
+    neg_rep = evaluate_ruleset(
+        _equity(),
+        [
+            _fact("primary_activity_permissible", True, currency=None),
+            _fact("interest_bearing_debt", Decimal("10")),
+            _fact("interest_bearing_deposits_upper_bound", Decimal("20")),
+            _fact("market_cap", Decimal("1000")),
+            _fact("interest_income", Decimal("-5")),
+            _fact("total_income", Decimal("1000")),
+        ],
+        quant_rs,
+        EFF_TIME,
+    )
+    neg_inc = next(c for c in neg_rep.checks if c.check_id == "quant_3_4_4_interest_income_ratio")
+    assert neg_inc.status == CheckStatus.INSUFFICIENT_DATA
+    assert neg_inc.reason_codes == ("negative_numerator_net_figure",)

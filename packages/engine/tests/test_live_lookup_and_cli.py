@@ -26,7 +26,7 @@ SAMPLE_UNIVERSE = {
     "fields": ["cik", "name", "ticker", "exchange"],
     "data": [
         [789019, "MICROSOFT CORP", "MSFT", "Nasdaq"],
-        [1045810, "NVIDIA CORP", "NVDA", "Nasdaq"],
+        [999999, "NO XBRL CORP", "NOXBRL", "Nasdaq"],
         [1067983, "BERKSHIRE HATHAWAY INC", "BRK-B", "NYSE"],
     ],
 }
@@ -119,10 +119,10 @@ def test_live_service_search_lookup_cache_and_404_companyfacts(tmp_path: Path) -
             "https://www.sec.gov/files/company_tickers_exchange.json": json.dumps(SAMPLE_UNIVERSE).encode(),
             "https://data.sec.gov/submissions/CIK0000789019.json": json.dumps(SAMPLE_SUB).encode(),
             "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json": json.dumps(SAMPLE_CF).encode(),
-            "https://data.sec.gov/submissions/CIK0001045810.json": json.dumps(
-                {**SAMPLE_SUB, "cik": "0001045810", "name": "NVIDIA CORP", "tickers": ["NVDA"]}
+            "https://data.sec.gov/submissions/CIK0000999999.json": json.dumps(
+                {**SAMPLE_SUB, "cik": "0000999999", "name": "NO XBRL CORP", "tickers": ["NOXBRL"]}
             ).encode(),
-            # NVDA companyfacts omitted -> simulates 404 XBRL missing gracefully
+            # NOXBRL companyfacts omitted -> simulates 404 XBRL missing gracefully
         }
     )
     svc = LiveSecLookupService(
@@ -155,8 +155,8 @@ def test_live_service_search_lookup_cache_and_404_companyfacts(tmp_path: Path) -
     assert len(fake.calls) == before_calls
 
     # Missing XBRL companyfacts degrades gracefully to PENDING_REVIEW
-    nvda = svc.evaluate_symbol_or_cik("NVDA", effective_time=datetime(2026, 12, 19, tzinfo=UTC))
-    assert nvda["verdict"] == "PENDING_REVIEW"
+    no_xbrl = svc.evaluate_symbol_or_cik("NOXBRL", effective_time=datetime(2026, 12, 19, tzinfo=UTC))
+    assert no_xbrl["verdict"] == "PENDING_REVIEW"
 
     with pytest.raises(InstrumentNotFoundError):
         svc.evaluate_symbol_or_cik("ZZZZZ")

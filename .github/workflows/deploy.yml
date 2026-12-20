@@ -14,13 +14,18 @@ permissions:
 
 jobs:
   deploy-dev:
-    name: Deploy Dev (dry-run guarded)
+    name: Deploy Dev (OIDC guarded)
     runs-on: ${{ fromJson(vars.USE_GITHUB_HOSTED_RUNNERS == 'true' && '"ubuntu-latest"' || '["self-hosted","linux","OpenMizan-local"]') }}
     environment: dev
     if: vars.AWS_DEPLOY_ROLE_ARN != ''
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -32,15 +37,26 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Synthesize CDK dev stack
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Build Lambda asset bundle (with Linux Python 3.12 wheels)
+        run: python3 scripts/build_lambda_bundle.py --with-deps
+
+      - name: Build bilingual web app
+        working-directory: apps/web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Deploy CDK dev stack
         working-directory: infra/cdk
         run: |
           pnpm install --frozen-lockfile
-          pnpm run synth
-
-      - name: Placeholder notice for AWS OIDC deploy
-        run: |
-          echo "AWS_DEPLOY_ROLE_ARN configured; invoke aws-actions/configure-aws-credentials + cdk deploy --require-approval never."
+          npx cdk deploy OpenMizan-dev --require-approval never
 
   deploy-prod:
     name: Promote Prod (requires environment approval)
@@ -54,5 +70,38 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
-      - name: Verify production promotion target
-        run: echo "Promoting verified artifact SHA=${{ github.sha }} to prod via GitHub OIDC."
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: "11"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Build Lambda asset bundle (with Linux Python 3.12 wheels)
+        run: python3 scripts/build_lambda_bundle.py --with-deps
+
+      - name: Build bilingual web app
+        working-directory: apps/web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Deploy CDK prod stack
+        working-directory: infra/cdk
+        run: |
+          pnpm install --frozen-lockfile
+          npx cdk deploy OpenMizan-prod --require-approval never

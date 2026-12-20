@@ -42,8 +42,20 @@ describe("OpenMizanStack full serverless security & operations", () => {
     });
     template.hasResourceProperties("AWS::Lambda::Function", {
       Runtime: "python3.12",
-      ReservedConcurrentExecutions: Match.anyValue(),
+      Handler: "api_entrypoint.handler",
+      ReservedConcurrentExecutions: 10,
     });
+    template.hasResourceProperties("AWS::Lambda::Function", {
+      Runtime: "python3.12",
+      Handler: "worker_entrypoint.handler",
+      ReservedConcurrentExecutions: 5,
+    });
+    template.hasResourceProperties("AWS::ApiGatewayV2::Api", {
+      CorsConfiguration: Match.objectLike({
+        AllowMethods: Match.arrayWith(["GET", "POST", "OPTIONS"]),
+      }),
+    });
+    template.resourceCountIs("AWS::ApiGatewayV2::Route", 9);
   });
 
   it("scopes GitHub OIDC deploy role strictly to repository environment", () => {

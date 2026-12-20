@@ -67,11 +67,32 @@ def build_market_cap_fact(
     if price <= Decimal("0") or shares <= Decimal("0"):
         raise ValueError("Price and shares must both be strictly positive.")
     mcap = price * shares
+    shares_fmt = f"{shares.normalize():,f}"
+    mcap_fmt = f"{mcap.normalize():,f}"
+    shares_src = (
+        f"{shares_fact.locator.filing_form or 'SEC'} "
+        f"{shares_fact.locator.accession or ''} "
+        f"(period end {shares_fact.period_end.isoformat()})"
+    ).strip()
     label = (
         f"User-supplied local dated price ({price} {currency} on {price_date.isoformat()}) "
-        f"* shares ({shares}) -- NOT a live market feed."
+        f"* {shares_fmt} shares from {shares_src} = {mcap_fmt} {currency} "
+        "-- NOT a live market feed."
         if is_manual
-        else f"Dated price ({price} {currency} on {price_date.isoformat()}) * shares ({shares})."
+        else (
+            f"Dated price ({price} {currency} on {price_date.isoformat()}) "
+            f"* {shares_fmt} shares from {shares_src} = {mcap_fmt} {currency}."
+        )
+    )
+    label_ar = (
+        f"سعر سهم محلي مؤرَّخ أدخله المستخدم ({price} {currency} بتاريخ {price_date.isoformat()}) "
+        f"* {shares_fmt} سهم من {shares_src} = {mcap_fmt} {currency} "
+        "— ليس تغذية سوقية حيّة."
+        if is_manual
+        else (
+            f"سعر مؤرَّخ ({price} {currency} بتاريخ {price_date.isoformat()}) "
+            f"* {shares_fmt} سهم من {shares_src} = {mcap_fmt} {currency}."
+        )
     )
     return Fact(
         fact_key="market_cap",
@@ -83,12 +104,15 @@ def build_market_cap_fact(
         filed_date=price_date,
         known_at=datetime(price_date.year, price_date.month, price_date.day, 21, 0, tzinfo=UTC),
         normalization_note=label,
+        normalization_note_ar=label_ar,
         parser_version=shares_fact.parser_version,
         locator=FactLocator(
             document_url="local://manual-price-input" if is_manual else shares_fact.locator.document_url,
             accession=shares_fact.locator.accession,
             filing_form="MANUAL_PRICE" if is_manual else shares_fact.locator.filing_form,
             section=label,
+            xbrl_concept=shares_fact.locator.xbrl_concept,
+            unit=currency,
         ),
         snapshot_sha256=shares_fact.snapshot_sha256,
         is_verified=True,

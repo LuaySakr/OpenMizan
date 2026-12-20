@@ -37,7 +37,7 @@ def evaluate_sec_snapshot(
     is_live: bool = False,
 ) -> tuple[EvaluationReport, list[Fact]]:
     """Evaluate a SEC EDGAR issuer snapshot deterministically with optional local manual price."""
-    identity = parse_submissions_identity(submissions)
+    identity = parse_submissions_identity(submissions, effective_date=effective_time.date())
     facts = extract_facts_from_companyfacts(
         submissions=submissions,
         companyfacts=companyfacts,

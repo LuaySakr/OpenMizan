@@ -429,3 +429,79 @@ def test_debt_securities_current_beats_stale_marketable_securities_and_sic_ignor
     sic_fact = by_key["primary_activity_permissible"]
     assert sic_fact.locator.filing_form == "10-Q"
     assert sic_fact.filed_date == date(2026, 12, 9)
+
+
+def test_unmapped_sic_and_newer_charter_cue_never_override_audited_correction() -> None:
+    from openmizan.adapters.corrections import EvidenceCorrection, apply_corrections_to_facts
+    from openmizan.adapters.sec_edgar import parse_submissions_identity
+    from openmizan.rules import evaluate_aaoifi_ss21, evaluate_ruleset, load_ruleset_by_id
+
+    sub = {
+        "cik": "0000999888",
+        "name": "Aero Reference Corp",
+        "tickers": ["AERO"],
+        "exchanges": ["NYSE"],
+        "sic": "3721",
+        "sicDescription": "Aircraft",
+        "fiscalYearEnd": "1231",
+        "stateOfIncorporation": "DE",
+        "entityType": "operating",
+        "filings": {
+            "recent": {
+                "accessionNumber": ["0000999888-26-000050"],
+                "primaryDocument": ["aero-10k.htm"],
+                "form": ["10-K"],
+                "filingDate": ["2026-12-15"],
+            }
+        },
+    }
+    cf = {"cik": 999888, "entityName": "Aero Reference Corp", "facts": {"us-gaap": {}}}
+    eff = datetime(2026, 12, 20, tzinfo=UTC)
+    ident = parse_submissions_identity(sub, effective_date=eff.date())
+    assert ident.sic_description == "Aircraft"
+    assert ident.fiscal_year_end == "12-31"
+    assert ident.entity_type == "operating"
+    assert ident.sec_filings_url == "https://www.sec.gov/edgar/browse/?CIK=0000999888"
+    assert ident.latest_annual_filing_url is not None
+    assert ident.latest_annual_filing_url.endswith("/aero-10k.htm")
+
+    facts = extract_facts_from_companyfacts(sub, cf, "e" * 64, eff)
+    strict_rep = evaluate_aaoifi_ss21(ident, facts, eff)
+    strict_by_id = {c.check_id: c for c in strict_rep.checks}
+    sic_check = strict_by_id["ss21_3_4_1a_primary_activity"]
+    assert sic_check.status == CheckStatus.PENDING_REVIEW
+    assert len(sic_check.evidence_links) == 1
+    assert "SIC 3721" in sic_check.evidence_links[0].display_value
+    assert "Aircraft" in sic_check.evidence_links[0].display_value
+    assert sic_check.evidence_links[0].is_verified is False
+    assert sic_check.evidence_links[0].detail_note is not None
+    assert sic_check.evidence_links[0].detail_note.en and sic_check.evidence_links[0].detail_note.ar
+
+    quant_rep = evaluate_ruleset(ident, facts, load_ruleset_by_id("sec-quant-ss21"), eff)
+    quant_sic = next(c for c in quant_rep.checks if c.check_id == "quant_sic_activity_screen")
+    assert quant_sic.status == CheckStatus.PENDING_REVIEW
+    assert "Aircraft" in quant_sic.evidence_links[0].display_value
+
+    # Charter value=None cue from a NEWER 10-K (2026-12-15) must never override an earlier audited correction
+    corr = EvidenceCorrection(
+        correction_id="aero-2026-charter",
+        target_instrument_id=ident.instrument_id,
+        target_fact_key="charter_prohibits_non_compliant_core",
+        effective_from=date(2025, 12, 31),
+        reviewed_at=date(2026, 12, 1),
+        provenance_url="https://www.sec.gov/Archives/edgar/data/999888/charter.htm",
+        provenance_locator="Exhibit 3.1 Article III",
+        rationale_en="Verified Exhibit 3.1 charter has no prohibited core objectives.",
+        rationale_ar="تم التحقق من المادة الثالثة في المرفق 3.1.",
+        submitted_by="alice",
+        reviewed_by="bob",
+        pr_url="https://github.com/LuaySakr/OpenMizan/pull/999",
+        verified_value=True,
+    )
+    facts_with_corr = apply_corrections_to_facts(facts, [corr], ident.instrument_id, eff)
+    rep_corr = evaluate_aaoifi_ss21(ident, facts_with_corr, eff)
+    charter_c = next(c for c in rep_corr.checks if c.check_id == "ss21_3_4_1b_charter_condition")
+    assert charter_c.status == CheckStatus.PASS
+    assert charter_c.evidence_links[0].correction_id == "aero-2026-charter"
+    assert charter_c.evidence_links[0].detail_note is not None
+    assert charter_c.evidence_links[0].detail_note.ar == "تم التحقق من المادة الثالثة في المرفق 3.1."

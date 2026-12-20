@@ -61,6 +61,7 @@ class Fact(BaseModel):
     known_at: datetime
     consolidated: bool = True
     normalization_note: str | None = None
+    normalization_note_ar: str | None = None
     parser_version: str
     locator: FactLocator
     snapshot_sha256: str

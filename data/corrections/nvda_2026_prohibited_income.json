@@ -1,0 +1,18 @@
+{
+  "correction_id": "nvda-2026-prohibited-income",
+  "target_instrument_id": "us-eq:0001045810:NVDA",
+  "target_fact_key": "prohibited_income",
+  "effective_from": "2026-01-25",
+  "expires_at": "2027-04-30",
+  "supersedes_correction_id": null,
+  "provenance_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+  "provenance_locator": "FY2026 Form 10-K (0001045810-26-000021), Total Other Income, Net: gross Interest income $2,300M / $215,938M revenue (1.07%)",
+  "rationale_en": "Reviewed FY2026 Form 10-K Total Other Income, Net breakdown: gross interest income is $2,300,000,000 against $215,938,000,000 total revenue (1.07%, within 5% cap); Other income, net ($9,022M) comprises equity investment gains/losses and FX.",
+  "rationale_ar": "مراجعة تفصيل صافي الإيرادات الأخرى في التقرير السنوي FY2026 Form 10-K: إجمالي دخل الفوائد يبلغ 2,300,000,000 دولار مقابل إيرادات قدرها 215,938,000,000 دولار (1.07% ضمن سقف 5%)؛ والإيرادات الأخرى تمثل أرباح/خسائر استثمارات الأسهم وفروق الصرف.",
+  "submitted_by": "openmizan-evidence-prep",
+  "reviewed_by": "LuaySakr",
+  "reviewed_at": "2026-12-19",
+  "pr_url": "https://github.com/LuaySakr/OpenMizan/pull/48",
+  "verified_value": "2300000000",
+  "currency": "USD"
+}

@@ -61,6 +61,37 @@
         "subset_file": "CIK0000320193_submissions.json",
         "subset_sha256": "dc973f3227ac609ee9dc45f4248e189c2de6409d5b1ba8067d03c4a634673d73"
       }
+    },
+    "0001045810": {
+      "companyfacts": {
+        "raw_bytes": 4594284,
+        "raw_sha256": "ac2b4988d54daa53955930328bb5f3ac26da5a5e4467718dd64f0a0214b54607",
+        "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+        "subset_bytes": 139198,
+        "subset_file": "CIK0001045810_companyfacts_subset.json",
+        "subset_filter": "mapped concepts (incl. DebtSecuritiesCurrent/Noncurrent) with end >= 2023-01-01",
+        "subset_sha256": "5338b0f982c13f4b490885bbdcb68c7351b326274461a09e4cb472de196dde44"
+      },
+      "entity_name": "NVIDIA CORP",
+      "fetched_at": "2026-12-20T03:07:55.732471+00:00",
+      "rights": {
+        "attribution": "Source: U.S. SEC EDGAR",
+        "delay_seconds": 0,
+        "fixture_only": false,
+        "is_live": true,
+        "license": "U.S. Government Work (17 U.S.C. \u00a7 105, Public Domain)",
+        "provider": "U.S. Securities and Exchange Commission (EDGAR)",
+        "public_redistribution_allowed": true,
+        "retention_permitted": true
+      },
+      "submissions": {
+        "raw_bytes": 176488,
+        "raw_sha256": "030c009233912e40d7f7a0cd691ae887d8f7e94a1d3d4b6724f604126feed368",
+        "source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+        "subset_bytes": 10118,
+        "subset_file": "CIK0001045810_submissions.json",
+        "subset_sha256": "17beb2c987e6ccf5bd4941f2fd806751001e0c09f728c2c516654356b467fc15"
+      }
     }
   }
 }

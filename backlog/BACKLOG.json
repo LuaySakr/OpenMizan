@@ -412,6 +412,42 @@
       "status": "done",
       "issue_ref": "#44",
       "pr_ref": "#45"
+    },
+    {
+      "id": "T23",
+      "title": "Remove DEMO-PASS, Commit Real NVDA Snapshot + 4 LuaySakr-Reviewed Corrections & Independent SEC Quantitative-Only Ruleset",
+      "scope": "Remove fictional DEMO-PASS fixture; add compact real public-domain NVDA (CIK0001045810) snapshot and 4 LuaySakr-reviewed EvidenceCorrection JSON records in data/corrections/; add independent versioned ruleset sec-quant-ss21, negative-numerator guard, GET /v1/rulesets, ruleset_id query/body param, GET /health app_version, Lambda bundle corrections/, and CDK 10th route + OPENMIZAN_CORRECTIONS_DIR.",
+      "dependencies": ["T22"],
+      "risk": "high",
+      "acceptance_criteria": [
+        "DEMO-PASS removed from published/web bundles; NVDA snapshot and 4 audited corrections committed under data/fixtures/sec/ and data/corrections/",
+        "Real NVDA reaches VerdictStatus.PASS (6/6) with manual price $135 under strict aaoifi-ss21",
+        "Independent sec-quant-ss21 ruleset returns PASS on NVDA, FAIL on JPM, INSUFFICIENT_DATA on AAPL missing interest income and negative net numerators"
+      ],
+      "test_command": "make policy && make lint && make typecheck && .venv/bin/python scripts/check_reproducibility.py && .venv/bin/pytest packages/engine/tests && npm --prefix infra/cdk run test && npm --prefix infra/cdk run synth",
+      "recommended_model_tier": "reasoning",
+      "observed_model_usage": "Antigravity Plan+Execute native routing",
+      "status": "in_progress",
+      "issue_ref": "#46",
+      "pr_ref": null
+    },
+    {
+      "id": "T24",
+      "title": "Bilingual Methodology/Ruleset Selector UI, Clean Metric Formatting, E2E + Axe & v0.2.3 Release",
+      "scope": "Add bilingual ruleset selector (aaoifi-ss21 vs sec-quant-ss21) in ReportView wired to api.ts, format fundamental metrics cleanly without long Decimal tails, update Playwright E2E + axe assertions, bump v0.2.3, refresh bundles, release v0.2.3, and restart port 8765 server.",
+      "dependencies": ["T23"],
+      "risk": "low",
+      "acceptance_criteria": [
+        "Switching methodology selector between strict aaoifi-ss21 and sec-quant-ss21 recalculates report via API without blending scores",
+        "Fundamental metrics display cleanly with <=2 decimals while JSON downloads keep exact precision",
+        "v0.2.3 released on CI-verified main SHA and local port 8765 serves v0.2.3 live"
+      ],
+      "test_command": "make check && npm --prefix apps/web run test:e2e && npm --prefix infra/cdk run synth",
+      "recommended_model_tier": "standard",
+      "observed_model_usage": "Antigravity Plan+Execute native routing",
+      "status": "pending",
+      "issue_ref": "#47",
+      "pr_ref": null
     }
   ]
 }

@@ -21,6 +21,8 @@ from openmizan.pipeline.live_service import (
     LiveSecLookupService,
     UpstreamSecError,
 )
+from openmizan.rules.loader import list_available_rulesets
+from openmizan.versions import APP_VERSION
 
 MAX_BODY_BYTES = 64 * 1024  # 64 KiB strict input bound
 
@@ -81,6 +83,7 @@ def _handle_lookup(
     raw_price: Any,
     raw_price_date: Any,
     effective_time: datetime | None = None,
+    ruleset_id: str | None = None,
 ) -> dict[str, Any]:
     price, price_err = _parse_optional_price(raw_price)
     if price_err:
@@ -94,8 +97,11 @@ def _handle_lookup(
             manual_price=price,
             manual_price_date=pdate,
             effective_time=effective_time,
+            ruleset_id=ruleset_id,
         )
         return _response(200, payload)
+    except ValueError as exc:
+        return _response(422, {"error": "unknown_ruleset", "detail": str(exc)})
     except InstrumentNotFoundError as exc:
         return _response(404, {"error": "instrument_not_found", "detail": str(exc)})
     except LiveSecDisabledError as exc:
@@ -126,8 +132,16 @@ def handle_api_event(
     if method == "GET" and raw_path == "/health":
         return _response(
             200,
-            {"status": "ok", "service": "openmizan", "live_sec_enabled": svc.live_enabled},
+            {
+                "status": "ok",
+                "service": "openmizan",
+                "app_version": APP_VERSION,
+                "live_sec_enabled": svc.live_enabled,
+            },
         )
+
+    if method == "GET" and raw_path == "/v1/rulesets":
+        return _response(200, {"rulesets": list_available_rulesets()})
 
     if method == "GET" and raw_path == "/v1/instruments/coverage":
         return _response(
@@ -177,6 +191,7 @@ def handle_api_event(
             query.get("manual_price"),
             query.get("manual_price_date"),
             effective_time=eff,
+            ruleset_id=str(query["ruleset_id"]).strip() if query.get("ruleset_id") else None,
         )
 
     if method == "POST" and raw_path in (
@@ -214,6 +229,7 @@ def handle_api_event(
                 body.get("manual_price"),
                 body.get("manual_price_date"),
                 effective_time=eff_override,
+                ruleset_id=str(body["ruleset_id"]).strip() if body.get("ruleset_id") else None,
             )
 
         # /v1/valuation/dcf

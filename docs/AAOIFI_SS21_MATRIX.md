@@ -35,3 +35,7 @@
 ## Independent Methodologies Path
 
 Each methodology resides in its own versioned JSON file under `data/rules/` (with distinct `ruleset_id`, `rule_version`, and `source_url`) and produces independent `EvaluationReport` records. Methodologies are **never** blended into a single score.
+
+Currently registered rulesets (`GET /v1/rulesets`):
+1. **`aaoifi-ss21`** (`data/rules/aaoifi_ss21_v1.json`, **default**) — Strict AAOIFI Shariah Standard No. 21 (`6` mandatory checks: `3/4/1a`, `3/4/1b`, `3/4/2`, `3/4/3`, `3/4/4`, `3/19`). Missing charter, activity, footnote revenue, or tradability stays `PENDING_REVIEW` / `INSUFFICIENT_DATA` until verified by peer-reviewed `EvidenceCorrection` records in `data/corrections/`.
+2. **`sec-quant-ss21`** (`data/rules/sec_quantitative_ss21_v1.json`) — Independent SEC Quantitative-Only Screen (`4` mandatory checks: `3/4/1-SIC`, `3/4/2`, `3/4/3`, `3/4/4-INT`). Evaluates only machine-readable SEC EDGAR XBRL ratios and SIC sector cues; explicitly excludes charter, non-interest footnote revenue, and legal tradability (`3/19`) from scope. Negative net interest expense numerators stay `INSUFFICIENT_DATA` (`negative_numerator_net_figure`).

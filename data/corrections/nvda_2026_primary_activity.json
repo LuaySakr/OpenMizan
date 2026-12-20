@@ -1,0 +1,18 @@
+{
+  "correction_id": "nvda-2026-primary-activity",
+  "target_instrument_id": "us-eq:0001045810:NVDA",
+  "target_fact_key": "primary_activity_permissible",
+  "effective_from": "2026-01-25",
+  "expires_at": "2027-04-30",
+  "supersedes_correction_id": null,
+  "provenance_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+  "provenance_locator": "FY2026 Form 10-K (0001045810-26-000021), Item 1 & Reportable Segments",
+  "rationale_en": "Reviewed FY2026 Form 10-K Item 1 and Reportable Segments: 100% of total revenue ($215,938M) comes from Compute & Networking ($193,479M) and Graphics ($22,459M) — GPUs, networking, data-center systems, and CUDA software (SIC 3674).",
+  "rationale_ar": "مراجعة البند 1 وتفصيل القطاعات في التقرير السنوي FY2026 Form 10-K: كامل الإيرادات (215,938 مليون دولار) مصدرها الحوسبة والشبكات (193,479 مليون دولار) والرسوميات (22,459 مليون دولار) من المعالجات والبرمجيات (SIC 3674).",
+  "submitted_by": "openmizan-evidence-prep",
+  "reviewed_by": "LuaySakr",
+  "reviewed_at": "2026-12-19",
+  "pr_url": "https://github.com/LuaySakr/OpenMizan/pull/48",
+  "verified_value": true,
+  "currency": null
+}

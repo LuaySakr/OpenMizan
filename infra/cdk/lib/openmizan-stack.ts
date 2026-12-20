@@ -116,6 +116,7 @@ export class OpenMizanStack extends cdk.Stack {
         METADATA_TABLE: this.metadataTable.tableName,
         EVIDENCE_BUCKET: this.evidenceBucket.bucketName,
         PUBLISHED_DATA_DIR: "/var/task/data/published",
+        OPENMIZAN_CORRECTIONS_DIR: "/var/task/data/corrections",
         OPENMIZAN_CACHE_DIR: "/tmp/openmizan-cache",
         OPENMIZAN_LIVE_SEC: "1",
       },
@@ -177,6 +178,7 @@ export class OpenMizanStack extends cdk.Stack {
     );
     const routes: Array<{ path: string; method: apigatewayv2.HttpMethod }> = [
       { path: "/health", method: apigatewayv2.HttpMethod.GET },
+      { path: "/v1/rulesets", method: apigatewayv2.HttpMethod.GET },
       { path: "/v1/instruments/coverage", method: apigatewayv2.HttpMethod.GET },
       { path: "/v1/search", method: apigatewayv2.HttpMethod.GET },
       { path: "/v1/universe/summary", method: apigatewayv2.HttpMethod.GET },

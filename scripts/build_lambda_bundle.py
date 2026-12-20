@@ -53,7 +53,7 @@ def build_bundle(*, out_dir: Path = OUT_DIR, with_deps: bool = False) -> Path:
     )
 
     data_out = out_dir / "data"
-    for sub in ("rules", "mappings", "published"):
+    for sub in ("rules", "mappings", "corrections", "published"):
         src = DATA_DIR / sub
         if src.exists():
             shutil.copytree(src, data_out / sub)

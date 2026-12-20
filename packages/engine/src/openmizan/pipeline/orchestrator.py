@@ -15,8 +15,8 @@ from openmizan.adapters.sec_edgar import extract_facts_from_companyfacts, parse_
 from openmizan.fundamentals import compute_fundamentals
 from openmizan.models.evidence import Fact
 from openmizan.models.report import EvaluationReport
-from openmizan.rules.aaoifi_ss21 import evaluate_aaoifi_ss21
-from openmizan.rules.evaluator import canonical_report_json
+from openmizan.rules.evaluator import canonical_report_json, evaluate_ruleset
+from openmizan.rules.loader import load_ruleset_by_id
 
 
 def sha256_json_file(path: Path) -> str:
@@ -32,6 +32,7 @@ def evaluate_sec_snapshot(
     manual_price: Decimal | None = None,
     manual_price_date: date | None = None,
     corrections: list[EvidenceCorrection] | None = None,
+    ruleset_id: str | None = None,
     data_origin: str = "REAL_SEC_EDGAR_SNAPSHOT",
     is_live: bool = False,
 ) -> tuple[EvaluationReport, list[Fact]]:
@@ -73,9 +74,11 @@ def evaluate_sec_snapshot(
                 )
             )
 
-    report = evaluate_aaoifi_ss21(
+    ruleset = load_ruleset_by_id(ruleset_id)
+    report = evaluate_ruleset(
         identity=identity,
         facts=facts,
+        ruleset=ruleset,
         effective_time=effective_time,
         data_origin=data_origin,
     )

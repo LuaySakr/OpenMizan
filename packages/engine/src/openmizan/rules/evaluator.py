@@ -411,6 +411,39 @@ def _evaluate_ratio_check(
             reason_codes=("non_positive_denominator",),
         )
 
+    if num_val < Decimal("0"):
+        return CheckExplanation(
+            check_id=check.check_id,
+            clause_id=check.clause_id,
+            title=check.title,
+            status=CheckStatus.INSUFFICIENT_DATA,
+            mandatory=check.mandatory,
+            implementation_status=check.implementation_status,
+            plain_rationale=BilingualText(
+                en=(
+                    f"Numerator {check.numerator_fact} is a negative net figure "
+                    f"({_fmt_exact(num_val)}); cannot prove gross ratio <= {threshold_display}."
+                ),
+                ar=(
+                    f"البسط {check.numerator_fact} قيمة صافية سالبة ({_fmt_exact(num_val)})؛ "
+                    f"لا يمكن إثبات أن الإجمالي <= {threshold_display}."
+                ),
+            ),
+            actual_inputs=inputs,
+            symbolic_formula=check.symbolic_formula,
+            substituted_formula=f"{_fmt_exact(num_val)} / {_fmt_exact(den_val)}",
+            operator=check.operator,
+            threshold_display=threshold_display,
+            standard_name=ruleset.standard_name,
+            clause_url=check.source_url,
+            evidence_links=evidence,
+            effective_time=effective_time,
+            data_as_of=min(num_fact.period_end, den_fact.period_end),
+            assumptions=assumptions,
+            unresolved_facts=(check.numerator_fact,),
+            reason_codes=("negative_numerator_net_figure",),
+        )
+
     # Exact comparison BEFORE rounding (multiply cross-terms to avoid finite Decimal division rounding error!)
     if check.operator == SafeOperator.RATIO_LTE:
         passed = num_val <= (threshold_dec * den_val)

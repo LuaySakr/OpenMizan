@@ -55,7 +55,7 @@ describe("OpenMizanStack full serverless security & operations", () => {
         AllowMethods: Match.arrayWith(["GET", "POST", "OPTIONS"]),
       }),
     });
-    template.resourceCountIs("AWS::ApiGatewayV2::Route", 9);
+    template.resourceCountIs("AWS::ApiGatewayV2::Route", 10);
   });
 
   it("scopes GitHub OIDC deploy role strictly to repository environment", () => {

@@ -1,0 +1,200 @@
+{
+  "ruleset_id": "sec-quant-ss21",
+  "standard_name": {
+    "en": "SEC Quantitative Screen (AAOIFI SS 21 Numeric Ratios & SIC Only)",
+    "ar": "الفحص الكمي من إفصاحات SEC (النسب المالية للمعيار ٢١ ورمز القطاع فقط)"
+  },
+  "rule_version": "sec-quant-ss21-2026.1",
+  "edition": "Independent quantitative subset covering SEC EDGAR XBRL & SIC cues only (not full AAOIFI SS 21)",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+  "disclaimer": {
+    "en": "Quantitative SEC screen ONLY: evaluates machine-readable XBRL ratios and SIC sector cue. Corporate charter (3/4/1b), footnote non-interest prohibited revenue, and legal tradability (3/19) are OUT OF SCOPE here — switch to Strict AAOIFI SS 21 for full verification. Not a fatwa, certification, or investment advice.",
+    "ar": "فحص كمي من إفصاحات SEC فقط: يقيّم النسب المالية المستخرجة من XBRL ورمز القطاع (SIC). عقد التأسيس (3/4/1b)، والإيرادات المحرمة غير الفوائد في الإيضاحات، وقابلية التداول القانونية (3/19) خارج نطاق هذا الفحص — اختر المعيار الصارم AAOIFI SS 21 للتحقق الكامل. وليس فتوى أو شهادة شرعية أو نصيحة استثمارية."
+  },
+  "purification_enabled": true,
+  "purification_prohibited_income_fact": "interest_income",
+  "purification_shares_fact": "total_shares_outstanding",
+  "checks": [
+    {
+      "check_id": "quant_sic_activity_screen",
+      "clause_id": "3/4/1-SIC",
+      "title": {
+        "en": "SEC SIC Sector Activity Cue",
+        "ar": "مؤشر نشاط القطاع (رمز SIC من SEC)"
+      },
+      "source_url": "https://www.sec.gov/search-filings/sic-codes",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["primary_activity_permissible"],
+      "fact_key": "primary_activity_permissible",
+      "operator": "IS_TRUE",
+      "threshold": true,
+      "symbolic_formula": "sic_activity_permissible == true",
+      "missing_data_policy": "PENDING_REVIEW",
+      "stale_after_days": 450,
+      "implementation_status": "IMPLEMENTED",
+      "requires_verified_fact": false,
+      "source_requirement_note": {
+        "en": "Automated sector screen using the issuer's SEC EDGAR SIC classification cue.",
+        "ar": "فحص قطاعي آلي بالاعتماد على رمز التصنيف الصناعي (SIC) المسجل لدى SEC EDGAR."
+      },
+      "implementation_choice_note": {
+        "en": "Quantitative screen accepts the deterministic SIC cue directly; it does NOT inspect business footnotes or charter text.",
+        "ar": "يقبل الفحص الكمي رمز SIC مباشرة ولا يفحص إيضاحات الأنشطة الفرعية أو نص عقد التأسيس."
+      },
+      "pass_template": {
+        "en": "SEC SIC sector classification is not on the prohibited-activity exclusion list.",
+        "ar": "رمز التصنيف الصناعي (SIC) ليس ضمن قائمة القطاعات المستبعدة."
+      },
+      "fail_template": {
+        "en": "SEC SIC sector classification flags a prohibited primary business sector (e.g., conventional banking, insurance, alcohol, tobacco).",
+        "ar": "يشير رمز التصنيف الصناعي (SIC) إلى قطاع أساسي محظور (مثل البنوك التقليدية أو التأمين أو الكحول أو التبغ)."
+      },
+      "unknown_template": {
+        "en": "Issuer SIC code is not yet mapped in the deterministic sector dictionary.",
+        "ar": "رمز القطاع (SIC) الخاص بالمُصدِر غير مدرج بعد في القاموس القطاعي."
+      },
+      "stale_template": {
+        "en": "SEC filing supplying the SIC cue is stale.",
+        "ar": "الإفصاح الذي يتضمن رمز القطاع قديم."
+      }
+    },
+    {
+      "check_id": "quant_3_4_2_interest_bearing_debt",
+      "clause_id": "3/4/2",
+      "title": {
+        "en": "Interest-Bearing Borrowing Ratio",
+        "ar": "نسبة الاقتراض بالفائدة"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["interest_bearing_debt", "market_cap"],
+      "numerator_fact": "interest_bearing_debt",
+      "denominator_fact": "market_cap",
+      "operator": "RATIO_LTE",
+      "threshold": "0.30",
+      "symbolic_formula": "interest_bearing_debt / market_cap <= 0.30",
+      "missing_data_policy": "INSUFFICIENT_DATA",
+      "stale_after_days": 450,
+      "implementation_status": "IMPLEMENTED",
+      "requires_verified_fact": false,
+      "source_requirement_note": {
+        "en": "Caps interest-bearing borrowing separately at 30% of dated market capitalization.",
+        "ar": "يحدد سقف الاقتراض بالفائدة بشكل مستقل عند 30% من القيمة السوقية المؤرخة."
+      },
+      "implementation_choice_note": {
+        "en": "Exact unrounded Decimal comparison using dated spot/manual price × share count. Total liabilities are never equated with debt.",
+        "ar": "مقارنة عشرية دقيقة دون تقريب باستخدام السعر المؤرَّخ × عدد الأسهم. لا تُساوى الالتزامات الإجمالية بالدين."
+      },
+      "pass_template": {
+        "en": "Interest-bearing borrowing is within the 30% market-capitalization cap.",
+        "ar": "الاقتراض بالفائدة ضمن سقف 30% من القيمة السوقية."
+      },
+      "fail_template": {
+        "en": "Interest-bearing borrowing exceeds the 30% market-capitalization cap.",
+        "ar": "تجاوز الاقتراض بالفائدة سقف 30% من القيمة السوقية."
+      },
+      "unknown_template": {
+        "en": "Supply a dated share price to compute interest-bearing borrowing / market capitalization.",
+        "ar": "أدخل سعر سهم مؤرَّخ لاحتساب نسبة الدين بالفائدة إلى القيمة السوقية."
+      },
+      "stale_template": {
+        "en": "Borrowing or market-capitalization input is stale.",
+        "ar": "بيانات الاقتراض أو القيمة السوقية قديمة."
+      }
+    },
+    {
+      "check_id": "quant_3_4_3_interest_bearing_deposits",
+      "clause_id": "3/4/3",
+      "title": {
+        "en": "Interest-Bearing Deposits & Securities Ratio",
+        "ar": "نسبة الودائع والأوراق المالية الربوية"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["interest_bearing_deposits", "market_cap"],
+      "numerator_fact": "interest_bearing_deposits",
+      "denominator_fact": "market_cap",
+      "operator": "RATIO_LTE",
+      "threshold": "0.30",
+      "symbolic_formula": "interest_bearing_deposits / market_cap <= 0.30",
+      "missing_data_policy": "INSUFFICIENT_DATA",
+      "stale_after_days": 450,
+      "implementation_status": "IMPLEMENTED",
+      "requires_verified_fact": false,
+      "source_requirement_note": {
+        "en": "Caps interest-bearing deposits and securities separately at 30% of dated market capitalization.",
+        "ar": "يحدد سقف الودائع والأوراق المالية ذات الفائدة بشكل مستقل عند 30% من القيمة السوقية المؤرخة."
+      },
+      "implementation_choice_note": {
+        "en": "Uses conservative verified upper-bound proof (100% cash + non-overlapping marketable securities) when <= 30%.",
+        "ar": "يستخدم الحد الأعلى المتحفظ (100% من النقد والأوراق المالية غير المكررة) عند كونه ضمن سقف 30%."
+      },
+      "pass_template": {
+        "en": "Interest-bearing deposits and securities are within the 30% market-capitalization cap.",
+        "ar": "الودائع والأوراق المالية ذات الفائدة ضمن سقف 30% من القيمة السوقية."
+      },
+      "fail_template": {
+        "en": "Interest-bearing deposits and securities exceed the 30% market-capitalization cap.",
+        "ar": "تجاوزت الودائع والأوراق المالية ذات الفائدة سقف 30% من القيمة السوقية."
+      },
+      "unknown_template": {
+        "en": "Supply a dated share price (or verify cash split when upper bound exceeds 30%).",
+        "ar": "أدخل سعر سهم مؤرَّخ (أو تحقّق من تفصيل النقد إذا تجاوز الحد الأعلى 30%)."
+      },
+      "stale_template": {
+        "en": "Deposits or market-capitalization input is stale.",
+        "ar": "بيانات الودائع أو القيمة السوقية قديمة."
+      }
+    },
+    {
+      "check_id": "quant_3_4_4_interest_income_ratio",
+      "clause_id": "3/4/4-INT",
+      "title": {
+        "en": "Observable Interest Income Ratio",
+        "ar": "نسبة دخل الفوائد المرصود من XBRL"
+      },
+      "source_url": "https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds",
+      "mandatory": true,
+      "applies_to_families": ["COMMON_EQUITY", "ADR", "REIT", "UNIT"],
+      "required_facts": ["interest_income", "total_income"],
+      "numerator_fact": "interest_income",
+      "denominator_fact": "total_income",
+      "operator": "RATIO_LTE",
+      "threshold": "0.05",
+      "symbolic_formula": "interest_income / total_income <= 0.05",
+      "missing_data_policy": "INSUFFICIENT_DATA",
+      "stale_after_days": 450,
+      "implementation_status": "IMPLEMENTED",
+      "requires_verified_fact": false,
+      "source_requirement_note": {
+        "en": "Caps SEC XBRL-disclosed interest income at 5% of total revenue.",
+        "ar": "يحدد سقف دخل الفوائد المفصح عنه في XBRL عند 5% من إجمالي الإيرادات."
+      },
+      "implementation_choice_note": {
+        "en": "Evaluates observable XBRL interest income ONLY; does NOT capture non-interest prohibited revenue hidden in footnotes. Missing or negative net figures stay INSUFFICIENT_DATA.",
+        "ar": "يقيّم دخل الفوائد المرصود في XBRL فقط ولا يشمل الإيرادات المحرمة غير الفوائد في الإيضاحات. القيم المفقودة أو الصافية السالبة تبقى بيانات غير كافية."
+      },
+      "pass_template": {
+        "en": "Observable XBRL interest income is within the 5% cap of total income.",
+        "ar": "دخل الفوائد المرصود في XBRL ضمن سقف 5% من إجمالي الدخل."
+      },
+      "fail_template": {
+        "en": "Observable XBRL interest income exceeds the 5% cap of total income.",
+        "ar": "تجاوز دخل الفوائد المرصود في XBRL سقف 5% من إجمالي الدخل."
+      },
+      "unknown_template": {
+        "en": "Observable positive XBRL interest income or total revenue is unavailable (never assumed zero).",
+        "ar": "لا يتوفر دخل فوائد موجب مرصود في XBRL أو إجمالي إيرادات (لا يُفترض صفراً أبداً)."
+      },
+      "stale_template": {
+        "en": "Income statement inputs are stale.",
+        "ar": "بيانات قائمة الدخل قديمة."
+      }
+    }
+  ]
+}

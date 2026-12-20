@@ -195,12 +195,30 @@ body {
 }
 
 .coverage-box,
+.breakdown-box,
 .manual-price-box {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.75rem 1rem;
   margin-top: 0.85rem;
+}
+
+.breakdown-box h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.breakdown-list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.breakdown-fail {
+  color: var(--fail-ink);
 }
 
 .manual-price-controls {

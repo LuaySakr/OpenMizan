@@ -1,6 +1,6 @@
 # OpenMizan Handoff
 
-- **Release**: `v0.2.3` — all planned backlog tasks `T01`–`T24` completed (`#15`–`#28`, `#29` Docker runners, `#34`–`#37`, `#40`–`#41`, `#43`, `#45`, `#48`–`#49`; Issues `#1`–`#14`, `#30`–`#33`, `#38`–`#39`, `#42`, `#44`, `#46`–`#47`).
+- **Release**: `v0.2.4` — all planned backlog tasks `T01`–`T26` completed (`#15`–`#28`, `#29` Docker runners, `#34`–`#37`, `#40`–`#41`, `#43`, `#45`, `#48`–`#49`, `#51`, `T26` PR; Issues `#1`–`#14`, `#30`–`#33`, `#38`–`#39`, `#42`, `#44`, `#46`–`#47`, `#50`, `#52`).
 - **Run Any US Stock Locally**: Restart `make dev` after pulling updates so the Python API picks up the latest version (check `GET /health` -> `app_version`).
 - **Verified Evidence Separation**:
   - **Real public-domain SEC EDGAR snapshots (offline)**:

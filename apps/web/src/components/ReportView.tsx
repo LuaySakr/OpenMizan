@@ -72,6 +72,8 @@ export function ReportView({
   const [priceError, setPriceError] = useState<string | null>(null);
   const [rulesetBusy, setRulesetBusy] = useState(false);
   const [rulesetError, setRulesetError] = useState<string | null>(null);
+  const [allEvidenceOpen, setAllEvidenceOpen] = useState<boolean | null>(null);
+  const [allEvidenceVersion, setAllEvidenceVersion] = useState(0);
   const [prefs, setPrefs] = useState<PersonalPreferences>(() => loadLocalPreferences());
 
   const [dcfWacc, setDcfWacc] = useState("0.10");
@@ -302,6 +304,62 @@ export function ReportView({
             {t(lang, "downloadJson")}
           </button>
         </div>
+        {report.identity.sic_code ||
+        report.identity.country_of_incorporation ||
+        report.identity.fiscal_year_end ||
+        report.identity.sec_filings_url ||
+        report.identity.latest_annual_filing_url ? (
+          <div className="profile-meta-row" data-testid="issuer-profile-meta">
+            {report.identity.sic_code ? (
+              <span className="profile-meta-item">
+                <strong>{t(lang, "sicLabel")}:</strong>{" "}
+                <Bdi>
+                  {report.identity.sic_code}
+                  {report.identity.sic_description ? ` — ${report.identity.sic_description}` : ""}
+                </Bdi>
+              </span>
+            ) : null}
+            {report.identity.country_of_incorporation ? (
+              <span className="profile-meta-item">
+                <strong>{t(lang, "incorporationLabel")}:</strong>{" "}
+                <Bdi>{report.identity.country_of_incorporation}</Bdi>
+              </span>
+            ) : null}
+            {report.identity.fiscal_year_end ? (
+              <span className="profile-meta-item">
+                <strong>{t(lang, "fiscalYearEndLabel")}:</strong>{" "}
+                <Bdi>{report.identity.fiscal_year_end}</Bdi>
+              </span>
+            ) : null}
+            {report.identity.sec_filings_url?.startsWith("http") ? (
+              <a
+                className="profile-ref-link"
+                href={report.identity.sec_filings_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t(lang, "secFilingsLink")} ↗
+              </a>
+            ) : null}
+            {report.identity.latest_annual_filing_url?.startsWith("http") ? (
+              <a
+                className="profile-ref-link"
+                href={report.identity.latest_annual_filing_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t(lang, "latestAnnualFilingLink")}
+                {report.identity.latest_annual_filing_date ? (
+                  <>
+                    {" "}
+                    (<Bdi>{report.identity.latest_annual_filing_date}</Bdi>)
+                  </>
+                ) : null}{" "}
+                ↗
+              </a>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="card">
@@ -362,7 +420,9 @@ export function ReportView({
                     <span key={c.check_id}>
                       {idx > 0 ? ", " : ""}
                       <Bdi>{c.clause_id}</Bdi>
-                      {c.display_result ? (
+                      {c.display_result &&
+                      c.display_result !== "True" &&
+                      c.display_result !== "False" ? (
                         <>
                           {" "}
                           (<Bdi>{c.display_result}</Bdi>)
@@ -379,7 +439,9 @@ export function ReportView({
                     <span key={c.check_id}>
                       {idx > 0 ? ", " : ""}
                       <Bdi>{c.clause_id}</Bdi>
-                      {c.display_result ? (
+                      {c.display_result &&
+                      c.display_result !== "True" &&
+                      c.display_result !== "False" ? (
                         <>
                           {" "}
                           (<Bdi>{c.display_result}</Bdi>)
@@ -473,9 +535,29 @@ export function ReportView({
           ) : null}
         </div>
 
+        <div className="checks-toolbar">
+          <button
+            type="button"
+            className="btn-secondary"
+            data-testid="toggle-all-evidence-btn"
+            onClick={() => {
+              setAllEvidenceOpen((prev) => !(prev === true));
+              setAllEvidenceVersion((v) => v + 1);
+            }}
+          >
+            {allEvidenceOpen ? t(lang, "collapseAllEvidence") : t(lang, "expandAllEvidence")}
+          </button>
+        </div>
+
         <div className="checks-stack">
           {report.checks.map((check) => (
-            <CheckCard key={check.check_id} lang={lang} check={check} />
+            <CheckCard
+              key={check.check_id}
+              lang={lang}
+              check={check}
+              forceOpen={allEvidenceOpen}
+              toggleVersion={allEvidenceVersion}
+            />
           ))}
         </div>
 

@@ -3,6 +3,13 @@
 All notable changes to OpenMizan are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.4] - 2026-12-20
+
+### Added
+- `T25`: Extended `SecurityIdentity` (`sic_description`, `fiscal_year_end`, `entity_type`, `sec_filings_url`, `latest_annual_filing_url`, `latest_annual_filing_date`), `Fact` (`normalization_note_ar`), and `CheckEvidenceLink` (`original_value`, `period_start`, `is_verified`, bilingual `detail_note`). Every SEC EDGAR check now surfaces bilingual stock-specific evidence details and matching primary references (debt components, marketable securities lower bound, conservative cash+securities upper bound even before price entry, Clause `3/19` balance-sheet breakdown, mapped XBRL tags, unverified interest income, mapped & unmapped SIC cues, Exhibit 3.1 charter reference cue, audited PR corrections, and manual-price share-count SEC filing links).
+- `T25`: Guarded `_select_latest_eligible_fact` so `value=None` reference-only cues never override real facts or audited PR corrections regardless of filing date.
+- `T26`: Added issuer profile metadata row (`SIC` code & description, incorporation, fiscal year end, SEC EDGAR filings & latest annual filing links), always-visible compact stock-data & reference preview strip on every `CheckCard`, structured side-by-side Stock Data ↔ Primary Reference matching cards when expanded, Expand/Collapse All evidence toggle toolbar, clean boolean cue labeling (never showing "Satisfied" on unverified `PENDING_REVIEW` cues), expanded unit + Playwright E2E + axe-core checks, refreshed demo & Lambda bundles, and `v0.2.4` release.
+
 ## [0.2.3] - 2026-12-20
 
 ### Added

@@ -54,6 +54,13 @@ const MOCK_REPORT = {
     is_otc: false,
     currency: "USD",
     instrument_family: "COMMON_EQUITY",
+    sic_code: "3571",
+    sic_description: "Electronic Computers",
+    country_of_incorporation: "CA",
+    fiscal_year_end: "09-25",
+    sec_filings_url: "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+    latest_annual_filing_url: "https://www.sec.gov/Archives/edgar/data/320193/test/aapl-10k.htm",
+    latest_annual_filing_date: "2026-11-03",
     symbols: [{ symbol: "AAPL", mic: "XNAS", effective_from: "2024-01-01" }],
   },
   verdict: "PENDING_REVIEW",
@@ -95,7 +102,16 @@ const MOCK_REPORT = {
           locator: {
             document_url: "https://www.sec.gov/Archives/edgar/data/320193/test/aapl.htm",
             accession: "0000320193-26-000100",
+            filing_form: "10-K",
+            section: "Consolidated Balance Sheets",
+            xbrl_concept: "us-gaap:LongTermDebtNoncurrent",
+            xbrl_context: "CY2026Q3I",
           },
+          detail_note: {
+            en: "Explicit interest-bearing debt components excluding total liabilities.",
+            ar: "مكونات الدين الصريح بالفائدة باستثناء إجمالي الالتزامات.",
+          },
+          is_verified: true,
           snapshot_sha256: "a".repeat(64),
           source_is_live: false,
         },
@@ -152,7 +168,15 @@ describe("OpenMizan App", () => {
     await waitFor(() => expect(screen.getByText("AAPL")).toBeInTheDocument());
     await user.click(screen.getByText("AAPL"));
     await waitFor(() => expect(screen.getByText("Interest-Bearing Borrowing Ratio")).toBeInTheDocument());
-    await user.click(screen.getByText("Show evidence & formula"));
+    expect(screen.getByTestId("issuer-profile-meta")).toHaveTextContent("3571");
+    expect(screen.getByTestId("issuer-profile-meta")).toHaveTextContent("Electronic Computers");
+    expect(screen.getByTestId("check-stock-summary")).toHaveTextContent("81.57B USD");
+    await user.click(screen.getByTestId("toggle-all-evidence-btn"));
+    expect(screen.getByTestId("evidence-match-list")).toHaveTextContent("us-gaap:LongTermDebtNoncurrent");
+    expect(screen.getByTestId("evidence-match-list")).toHaveTextContent("Consolidated Balance Sheets");
+    expect(screen.getByTestId("evidence-match-list")).toHaveTextContent(
+      "Explicit interest-bearing debt components excluding total liabilities.",
+    );
     expect(screen.getByText("interest_bearing_debt / market_cap <= 0.30")).toBeInTheDocument();
     expect(screen.getByText("0000320193-26-000100")).toBeInTheDocument();
 
@@ -160,6 +184,9 @@ describe("OpenMizan App", () => {
     await user.click(screen.getByTestId("lang-switch"));
     expect(document.documentElement.dir).toBe("rtl");
     expect(screen.getByText("نسبة الاقتراض بالفائدة")).toBeInTheDocument();
+    expect(screen.getByTestId("evidence-match-list")).toHaveTextContent(
+      "مكونات الدين الصريح بالفائدة باستثناء إجمالي الالتزامات.",
+    );
     const badges = screen.getAllByText("بانتظار المراجعة");
     expect(badges.length).toBeGreaterThan(0);
     expect(badges[0].parentElement).toHaveAttribute("data-status", "PENDING_REVIEW");

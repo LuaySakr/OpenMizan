@@ -4,9 +4,19 @@ OpenMizan is a public, open-source, bilingual (English LTR / Arabic RTL) service
 
 No visitor account, subscription, paid API key, or donation is required. OpenMizan provides no fatwa, Shariah certification, or investment advice.
 
-## Status (`v0.1.0`)
+## Status (`v0.2.0`)
 
-All backlog tasks (`T01`–`T14`) are tracked end to end in [`backlog/BACKLOG.md`](backlog/BACKLOG.md) and [`backlog/HANDOFF.md`](backlog/HANDOFF.md).
+All backlog tasks (`T01`–`T18`) are tracked end to end in [`backlog/BACKLOG.md`](backlog/BACKLOG.md) and [`backlog/HANDOFF.md`](backlog/HANDOFF.md).
+
+## Quick Start — Search & Check Any US Stock Live
+
+Stop any older server on port `8765`, then run one command:
+
+```bash
+make dev
+```
+
+This launches both the local HTTP API (`http://127.0.0.1:8765`, full SEC EDGAR `company_tickers_exchange.json` universe search & on-demand evaluation for any US ticker/CIK such as `MSFT`, `NVDA`, `TSLA`, `KO`) and the bilingual Vite web UI (EN LTR / AR RTL) with URL deep-linking, manual dated price recalculation, and an interactive 5×5 FCFF DCF sensitivity matrix.
 
 - **Verified public-domain snapshots (committed offline)**:
   - **AAPL** (`CIK0000320193`, `10-K` filed `2026-11-03`) — `PENDING_REVIEW` (bank-cash split unresolved; debt ratio requires dated price).

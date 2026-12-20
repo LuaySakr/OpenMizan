@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import type { DemoIndex, EvaluationReport, IndexItem, Lang } from "./types";
+import type { CoverageFamilyEntry, DemoIndex, EvaluationReport, IndexItem, Lang } from "./types";
 import { t } from "./i18n/messages";
+import {
+  FALLBACK_COVERAGE_FAMILIES,
+  checkApiHealth,
+  fetchCoverageRegistry,
+  loadReportBySlug,
+  loadStaticIndex,
+  lookupStockLive,
+  searchInstrumentsApi,
+} from "./lib/api";
 import { Bdi } from "./components/Bdi";
 import { ReportView } from "./components/ReportView";
 import { StatusBadge } from "./components/StatusBadge";
@@ -11,14 +20,51 @@ interface AppProps {
   donationUrl?: string;
 }
 
+interface ParsedRoute {
+  page: Page;
+  slug: string | null;
+  stock: string | null;
+}
+
+function parseRoute(pathname: string): ParsedRoute {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  if (clean === "/market") return { page: "market", slug: null, stock: null };
+  if (clean === "/methodology") return { page: "methodology", slug: null, stock: null };
+  if (clean === "/limitations") return { page: "limitations", slug: null, stock: null };
+  if (clean === "/corrections") return { page: "corrections", slug: null, stock: null };
+  if (clean === "/donation") return { page: "donation", slug: null, stock: null };
+  if (clean.startsWith("/report/")) {
+    return { page: "home", slug: decodeURIComponent(clean.slice("/report/".length)), stock: null };
+  }
+  if (clean.startsWith("/stock/")) {
+    return { page: "home", slug: null, stock: decodeURIComponent(clean.slice("/stock/".length)) };
+  }
+  return { page: "home", slug: null, stock: null };
+}
+
+function pushPath(path: string) {
+  if (typeof window !== "undefined" && window.location.pathname !== path) {
+    window.history.pushState({}, "", path);
+  }
+}
+
 export function App({ donationUrl }: AppProps) {
+  const initialRoute =
+    typeof window !== "undefined" ? parseRoute(window.location.pathname) : { page: "home" as Page, slug: null, stock: null };
+
   const [lang, setLang] = useState<Lang>("en");
-  const [page, setPage] = useState<Page>("home");
+  const [page, setPage] = useState<Page>(initialRoute.page);
   const [query, setQuery] = useState("");
   const [micFilter, setMicFilter] = useState("ALL");
   const [verdictFilter, setVerdictFilter] = useState("ALL");
   const [index, setIndex] = useState<DemoIndex | null>(null);
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [apiAvailable, setApiAvailable] = useState(false);
+  const [liveSecEnabled, setLiveSecEnabled] = useState(false);
+  const [liveResults, setLiveResults] = useState<IndexItem[] | null>(null);
+  const [universeSize, setUniverseSize] = useState(0);
+  const [coverageFamilies, setCoverageFamilies] = useState<CoverageFamilyEntry[]>(FALLBACK_COVERAGE_FAMILIES);
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(initialRoute.slug);
+  const [selectedStock, setSelectedStock] = useState<string | null>(initialRoute.stock);
   const [report, setReport] = useState<EvaluationReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,33 +77,111 @@ export function App({ donationUrl }: AppProps) {
   }, [lang]);
 
   useEffect(() => {
-    fetch("/data/index.json")
-      .then((res) => {
-        if (!res.ok) throw new Error("index fetch failed");
-        return res.json() as Promise<DemoIndex>;
-      })
-      .then((data) => setIndex(data))
-      .catch(() => setError(t(lang, "errorLoad")));
-  }, [lang]);
+    const onPop = () => {
+      const r = parseRoute(window.location.pathname);
+      setPage(r.page);
+      setSelectedSlug(r.slug);
+      setSelectedStock(r.stock);
+      setError(null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   useEffect(() => {
-    if (!selectedSlug) {
-      setReport(null);
+    let active = true;
+    loadStaticIndex()
+      .then((data) => {
+        if (active) setIndex(data);
+      })
+      .catch(() => {
+        if (active) setError(t(lang, "errorLoad"));
+      });
+    checkApiHealth().then((health) => {
+      if (!active) return;
+      setApiAvailable(health.apiAvailable);
+      setLiveSecEnabled(health.liveSecEnabled);
+      if (health.apiAvailable) {
+        fetchCoverageRegistry(true).then((fams) => {
+          if (active) setCoverageFamilies(fams);
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!apiAvailable || !query.trim()) {
+      setLiveResults(null);
       return;
     }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      searchInstrumentsApi(query, micFilter, 25)
+        .then((res) => {
+          if (!active) return;
+          setLiveResults(res.items);
+          setUniverseSize(res.universeSize);
+          setLiveSecEnabled(res.liveSecEnabled);
+        })
+        .catch(() => {
+          if (active) setLiveResults(null);
+        });
+    }, 180);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [apiAvailable, query, micFilter]);
+
+  useEffect(() => {
+    if (!selectedSlug) return;
+    let active = true;
     setLoading(true);
     setError(null);
-    fetch(`/data/reports/${selectedSlug}.json`)
-      .then((res) => {
-        if (!res.ok) throw new Error("report fetch failed");
-        return res.json() as Promise<EvaluationReport>;
+    loadReportBySlug(selectedSlug, apiAvailable)
+      .then((data) => {
+        if (active) setReport(data);
       })
-      .then((data) => setReport(data))
-      .catch(() => setError(t(lang, "errorLoad")))
-      .finally(() => setLoading(false));
-  }, [selectedSlug, lang]);
+      .catch(() => {
+        if (active) setError("Could not load instrument data.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedSlug, apiAvailable]);
 
-  const filteredItems: IndexItem[] = useMemo(() => {
+  useEffect(() => {
+    if (!selectedStock) return;
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setReport(null);
+    lookupStockLive(selectedStock)
+      .then((data) => {
+        if (active) setReport(data);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          const msg = err instanceof Error ? err.message : "Could not load instrument data.";
+          setError(msg);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedStock]);
+
+  const staticFilteredItems: IndexItem[] = useMemo(() => {
     const items = index?.items ?? [];
     const q = query.trim().toLowerCase();
     return items.filter((item) => {
@@ -72,15 +196,56 @@ export function App({ donationUrl }: AppProps) {
     });
   }, [index, query, micFilter, verdictFilter]);
 
+  const displayedHomeItems: IndexItem[] = useMemo(() => {
+    if (apiAvailable && query.trim() && liveResults !== null) {
+      return liveResults;
+    }
+    return staticFilteredItems;
+  }, [apiAvailable, query, liveResults, staticFilteredItems]);
+
   const uniqueMics = useMemo(
     () => Array.from(new Set((index?.items ?? []).map((i) => i.mic))).sort(),
     [index],
   );
 
-  const openReport = (slug: string) => {
-    setSelectedSlug(slug);
-    setPage("home");
+  const openReport = (item: IndexItem) => {
+    setError(null);
+    if (item.slug && item.availability !== "ON_DEMAND_SEC") {
+      setSelectedStock(null);
+      setSelectedSlug(item.slug);
+      setPage("home");
+      pushPath(`/report/${encodeURIComponent(item.slug)}`);
+    } else {
+      setSelectedSlug(null);
+      const target = item.symbol || item.cik || "";
+      setSelectedStock(target);
+      setPage("home");
+      pushPath(`/stock/${encodeURIComponent(target)}`);
+    }
   };
+
+  const triggerDirectLookup = (raw: string) => {
+    const target = raw.trim();
+    if (!target) return;
+    setError(null);
+    setSelectedSlug(null);
+    setSelectedStock(target.toUpperCase());
+    setPage("home");
+    pushPath(`/stock/${encodeURIComponent(target.toUpperCase())}`);
+  };
+
+  const clearSelection = (targetPage: Page, path: string, resetQuery = false) => {
+    setSelectedSlug(null);
+    setSelectedStock(null);
+    setReport(null);
+    setError(null);
+    if (resetQuery) setQuery("");
+    setPage(targetPage);
+    pushPath(path);
+  };
+
+  const showingReport = Boolean((selectedSlug || selectedStock) && report);
+  const directCandidate = query.trim().toUpperCase();
 
   return (
     <div className="app-shell" dir={lang === "ar" ? "rtl" : "ltr"}>
@@ -89,11 +254,7 @@ export function App({ donationUrl }: AppProps) {
           type="button"
           className="brand-btn"
           data-testid="nav-home"
-          onClick={() => {
-            setSelectedSlug(null);
-            setQuery("");
-            setPage("home");
-          }}
+          onClick={() => clearSelection("home", "/", true)}
         >
           {t(lang, "appName")}
         </button>
@@ -103,11 +264,7 @@ export function App({ donationUrl }: AppProps) {
             type="button"
             className="btn-link"
             data-testid="nav-market"
-            onClick={() => {
-              setSelectedSlug(null);
-              setQuery("");
-              setPage("market");
-            }}
+            onClick={() => clearSelection("market", "/market", true)}
           >
             {t(lang, "marketList")}
           </button>
@@ -115,10 +272,7 @@ export function App({ donationUrl }: AppProps) {
             type="button"
             className="btn-link"
             data-testid="nav-methodology"
-            onClick={() => {
-              setSelectedSlug(null);
-              setPage("methodology");
-            }}
+            onClick={() => clearSelection("methodology", "/methodology")}
           >
             {t(lang, "methodology")}
           </button>
@@ -126,10 +280,7 @@ export function App({ donationUrl }: AppProps) {
             type="button"
             className="btn-link"
             data-testid="nav-limitations"
-            onClick={() => {
-              setSelectedSlug(null);
-              setPage("limitations");
-            }}
+            onClick={() => clearSelection("limitations", "/limitations")}
           >
             {lang === "ar" ? "القيود" : "Limitations"}
           </button>
@@ -137,10 +288,7 @@ export function App({ donationUrl }: AppProps) {
             type="button"
             className="btn-link"
             data-testid="nav-corrections"
-            onClick={() => {
-              setSelectedSlug(null);
-              setPage("corrections");
-            }}
+            onClick={() => clearSelection("corrections", "/corrections")}
           >
             {lang === "ar" ? "التصحيحات" : "Corrections"}
           </button>
@@ -148,10 +296,7 @@ export function App({ donationUrl }: AppProps) {
             <button
               type="button"
               className="btn-link"
-              onClick={() => {
-                setSelectedSlug(null);
-                setPage("donation");
-              }}
+              onClick={() => clearSelection("donation", "/donation")}
             >
               {t(lang, "donationLink")}
             </button>
@@ -168,15 +313,26 @@ export function App({ donationUrl }: AppProps) {
       </header>
 
       <main className="main-container">
-        {selectedSlug && loading ? <p className="muted">{t(lang, "loading")}</p> : null}
+        {(selectedSlug || selectedStock) && loading ? (
+          <p className="muted" data-testid="loading-indicator">
+            {selectedStock ? t(lang, "fetchingLive") : t(lang, "loading")}
+          </p>
+        ) : null}
         {error ? (
           <div className="card error-box" role="alert">
             {error}
           </div>
         ) : null}
 
-        {selectedSlug && report ? (
-          <ReportView lang={lang} report={report} onBack={() => setSelectedSlug(null)} />
+        {showingReport && report ? (
+          <ReportView
+            key={report.identity.instrument_id}
+            lang={lang}
+            report={report}
+            apiAvailable={apiAvailable}
+            onReportUpdated={(next) => setReport(next)}
+            onBack={() => clearSelection("home", "/")}
+          />
         ) : page === "market" ? (
           <section className="card">
             <h1>{t(lang, "marketList")}</h1>
@@ -185,6 +341,7 @@ export function App({ donationUrl }: AppProps) {
                 value={micFilter}
                 onChange={(e) => setMicFilter(e.target.value)}
                 aria-label={lang === "ar" ? "تصفية حسب السوق" : "Filter by exchange MIC"}
+                data-testid="market-mic-filter"
               >
                 <option value="ALL">{lang === "ar" ? "كل الأسواق" : "All Venues"}</option>
                 {uniqueMics.map((m) => (
@@ -197,6 +354,7 @@ export function App({ donationUrl }: AppProps) {
                 value={verdictFilter}
                 onChange={(e) => setVerdictFilter(e.target.value)}
                 aria-label={lang === "ar" ? "تصفية حسب النتيجة" : "Filter by verdict"}
+                data-testid="market-verdict-filter"
               >
                 <option value="ALL">{lang === "ar" ? "كل النتائج" : "All Verdicts"}</option>
                 <option value="FAIL">FAIL</option>
@@ -206,12 +364,12 @@ export function App({ donationUrl }: AppProps) {
               </select>
             </div>
             <div className="results-list" style={{ maxWidth: "100%", marginTop: "0.9rem" }}>
-              {filteredItems.map((item) => (
+              {staticFilteredItems.map((item) => (
                 <button
-                  key={item.slug}
+                  key={item.slug ?? item.instrument_id}
                   type="button"
                   className="result-row"
-                  onClick={() => openReport(item.slug)}
+                  onClick={() => openReport(item)}
                 >
                   <div>
                     <strong>
@@ -222,7 +380,7 @@ export function App({ donationUrl }: AppProps) {
                       <Bdi>{item.mic}</Bdi> · <Bdi>{item.instrument_family}</Bdi>
                     </div>
                   </div>
-                  <StatusBadge lang={lang} status={item.verdict} />
+                  {item.verdict ? <StatusBadge lang={lang} status={item.verdict} /> : null}
                 </button>
               ))}
             </div>
@@ -242,6 +400,31 @@ export function App({ donationUrl }: AppProps) {
             <p className="muted">
               <Bdi>https://estandards.aaoifi.com/aaoifi-standards/ss-21-financial-paper-shares-and-bonds</Bdi>
             </p>
+            <h2>{t(lang, "coverageHeading")}</h2>
+            <div className="table-scroll">
+              <table className="data-table" data-testid="coverage-matrix-table">
+                <thead>
+                  <tr>
+                    <th>{lang === "ar" ? "الفئة" : "Family"}</th>
+                    <th>{lang === "ar" ? "الحالة" : "Status"}</th>
+                    <th>{lang === "ar" ? "المعيار" : "Standard"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {coverageFamilies.map((f) => (
+                    <tr key={f.family}>
+                      <td>
+                        <Bdi>{f.family}</Bdi>
+                      </td>
+                      <td>
+                        <Bdi>{f.evaluator_status}</Bdi>
+                      </td>
+                      <td>{f.authoritative_standard}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         ) : page === "limitations" ? (
           <section className="card">
@@ -274,29 +457,56 @@ export function App({ donationUrl }: AppProps) {
           <section className="home-hero">
             <h1>{t(lang, "appName")}</h1>
             <p className="tagline">{t(lang, "tagline")}</p>
+            <p className="muted small" data-testid="api-mode-badge">
+              {apiAvailable && liveSecEnabled
+                ? `${t(lang, "liveModeBadge")}${universeSize > 0 ? ` (${universeSize.toLocaleString()} SEC issuers)` : ""}`
+                : t(lang, "offlineModeBadge")}
+            </p>
 
-            <label htmlFor="instrument-search" className="sr-only">
-              {t(lang, "searchLabel")}
-            </label>
-            <input
-              id="instrument-search"
-              type="search"
-              className="search-input"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t(lang, "searchPlaceholder")}
-            />
+            <form
+              className="search-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (apiAvailable && liveSecEnabled && directCandidate) {
+                  triggerDirectLookup(directCandidate);
+                } else if (displayedHomeItems.length === 1) {
+                  openReport(displayedHomeItems[0]);
+                }
+              }}
+            >
+              <label htmlFor="instrument-search" className="sr-only">
+                {t(lang, "searchLabel")}
+              </label>
+              <input
+                id="instrument-search"
+                type="search"
+                className="search-input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t(lang, "searchPlaceholder")}
+              />
+              {apiAvailable && liveSecEnabled && directCandidate ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  data-testid="direct-lookup-btn"
+                  onClick={() => triggerDirectLookup(directCandidate)}
+                >
+                  {t(lang, "checkOnSec")}: <Bdi>{directCandidate}</Bdi>
+                </button>
+              ) : null}
+            </form>
 
             <div className="results-list" aria-live="polite">
-              {filteredItems.length === 0 && index !== null ? (
+              {displayedHomeItems.length === 0 && index !== null ? (
                 <p className="muted">{t(lang, "noResults")}</p>
               ) : (
-                filteredItems.map((item) => (
+                displayedHomeItems.map((item) => (
                   <button
-                    key={item.slug}
+                    key={item.slug ?? `${item.cik ?? item.instrument_id}-${item.symbol}`}
                     type="button"
                     className="result-row"
-                    onClick={() => openReport(item.slug)}
+                    onClick={() => openReport(item)}
                   >
                     <div>
                       <strong>
@@ -304,10 +514,21 @@ export function App({ donationUrl }: AppProps) {
                       </strong>{" "}
                       — {lang === "ar" && item.name_ar ? item.name_ar : item.name_en}
                       <div className="muted small">
-                        <Bdi>{item.mic}</Bdi> · <Bdi>{item.instrument_family}</Bdi>
+                        <Bdi>{item.mic}</Bdi> · <Bdi>{item.instrument_family}</Bdi> ·{" "}
+                        <span>
+                          {item.availability === "ON_DEMAND_SEC"
+                            ? t(lang, "availabilityOnDemand")
+                            : t(lang, "availabilityPublished")}
+                        </span>
                       </div>
                     </div>
-                    <StatusBadge lang={lang} status={item.verdict} />
+                    {item.verdict ? (
+                      <StatusBadge lang={lang} status={item.verdict} />
+                    ) : (
+                      <span className="badge badge-insufficient_data">
+                        {t(lang, "checkOnSec")}
+                      </span>
+                    )}
                   </button>
                 ))
               )}

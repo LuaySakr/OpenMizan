@@ -37,6 +37,7 @@ SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik10}.json"
 SEC_COMPANYFACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik10}.json"
 
 ALLOWED_FORMS = ("10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A", "6-K", "8-K")
+PERIODIC_FORMS = ("10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A", "6-K")
 
 
 def normalize_cik(cik: str) -> str:
@@ -502,11 +503,13 @@ def _extract_marketable_securities_sum(
     current_candidates = (
         "MarketableSecuritiesCurrent",
         "ShortTermInvestments",
+        "DebtSecuritiesCurrent",
         "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
         "HeldToMaturitySecuritiesCurrent",
     )
     noncurrent_candidates = (
         "MarketableSecuritiesNoncurrent",
+        "DebtSecuritiesNoncurrent",
         "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent",
         "HeldToMaturitySecuritiesNoncurrent",
     )
@@ -870,12 +873,30 @@ def extract_facts_from_companyfacts(
         sic_dict = load_activity_dictionary().get("sic_cues", {})
         cue = sic_dict.get(sic_code)
         recent = submissions.get("filings", {}).get("recent", {})
-        forms = recent.get("form", []) or []
-        accns = recent.get("accessionNumber", []) or []
-        dates = recent.get("filingDate", []) or []
-        cue_accn = accns[0] if accns else ""
-        cue_form = forms[0] if forms else "SUBMISSIONS"
-        cue_date = date.fromisoformat(dates[0]) if dates else eff_date
+        forms: list[str] = recent.get("form", []) or []
+        accns: list[str] = recent.get("accessionNumber", []) or []
+        dates: list[str] = recent.get("filingDate", []) or []
+        periodic_hits: list[tuple[date, str, str]] = []
+        allowed_hits: list[tuple[date, str, str]] = []
+        fallback_hits: list[tuple[date, str, str]] = []
+        for form_v, accn_v, date_v in zip(forms, accns, dates, strict=False):
+            if not date_v:
+                continue
+            parsed_dt = date.fromisoformat(date_v)
+            if parsed_dt > eff_date:
+                continue
+            entry = (parsed_dt, accn_v, form_v)
+            if form_v in PERIODIC_FORMS:
+                periodic_hits.append(entry)
+            elif form_v in ALLOWED_FORMS:
+                allowed_hits.append(entry)
+            else:
+                fallback_hits.append(entry)
+        chosen_pool = periodic_hits or allowed_hits or fallback_hits
+        if chosen_pool:
+            cue_date, cue_accn, cue_form = max(chosen_pool, key=lambda item: (item[0], item[1]))
+        else:
+            cue_date, cue_accn, cue_form = eff_date, "", "SUBMISSIONS"
         if cue and cue_date <= eff_date:
             facts.append(
                 Fact(

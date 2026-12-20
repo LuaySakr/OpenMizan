@@ -218,14 +218,68 @@ export async function loadReportBySlug(slug: string, apiAvailable: boolean): Pro
   return (await res.json()) as EvaluationReport;
 }
 
+export interface RulesetOption {
+  ruleset_id: string;
+  rule_version: string;
+  standard_name: { en: string; ar: string };
+  disclaimer: { en: string; ar: string };
+  mandatory_check_count: number;
+  is_default: boolean;
+}
+
+export const FALLBACK_RULESETS: RulesetOption[] = [
+  {
+    ruleset_id: "aaoifi-ss21",
+    rule_version: "aaoifi-ss21-2026.1",
+    standard_name: {
+      en: "Strict AAOIFI SS 21 (6 Checks)",
+      ar: "المعيار الشرعي ٢١ الصارم (6 فحوص)",
+    },
+    disclaimer: {
+      en: "Full AAOIFI SS 21 checks; unverified charter, activity, footnote revenue, or tradability stay PENDING_REVIEW.",
+      ar: "فحوص المعيار ٢١ الكاملة؛ تبقى الشروط غير الموثقة بانتظار المراجعة.",
+    },
+    mandatory_check_count: 6,
+    is_default: true,
+  },
+  {
+    ruleset_id: "sec-quant-ss21",
+    rule_version: "sec-quant-ss21-2026.1",
+    standard_name: {
+      en: "SEC Quantitative-Only (4 Checks)",
+      ar: "الفحص الكمي من إفصاحات SEC (4 فحوص)",
+    },
+    disclaimer: {
+      en: "Evaluates machine-readable SEC XBRL ratios and SIC cue only; excludes charter, footnote non-interest revenue, and legal tradability.",
+      ar: "يقيّم نسب XBRL ورمز القطاع من SEC فقط دون عقد التأسيس أو الإيضاحات أو قابلية التداول.",
+    },
+    mandatory_check_count: 4,
+    is_default: false,
+  },
+];
+
+export async function fetchRulesetsApi(apiAvailable: boolean): Promise<RulesetOption[]> {
+  if (!apiAvailable) return FALLBACK_RULESETS;
+  try {
+    const res = await fetch(`${API_BASE}/v1/rulesets`);
+    if (!res.ok) return FALLBACK_RULESETS;
+    const data = (await res.json()) as { rulesets?: RulesetOption[] };
+    return data.rulesets && data.rulesets.length > 0 ? data.rulesets : FALLBACK_RULESETS;
+  } catch {
+    return FALLBACK_RULESETS;
+  }
+}
+
 export async function lookupStockLive(
   symbolOrCik: string,
   manualPrice?: string,
   manualPriceDate?: string,
+  rulesetId?: string,
 ): Promise<EvaluationReport> {
   const params = new URLSearchParams();
   if (manualPrice && manualPrice.trim()) params.set("manual_price", manualPrice.trim());
   if (manualPriceDate && manualPriceDate.trim()) params.set("manual_price_date", manualPriceDate.trim());
+  if (rulesetId && rulesetId.trim()) params.set("ruleset_id", rulesetId.trim());
   const qs = params.toString();
   const res = await fetch(
     `${API_BASE}/v1/lookup/${encodeURIComponent(symbolOrCik.trim())}${qs ? `?${qs}` : ""}`,
@@ -247,6 +301,7 @@ export async function evaluateManualPriceApi(
   symbolOrCik: string,
   manualPrice: string,
   manualPriceDate: string,
+  rulesetId?: string,
 ): Promise<EvaluationReport> {
   const res = await fetch(`${API_BASE}/v1/evaluate/manual-price`, {
     method: "POST",
@@ -255,6 +310,7 @@ export async function evaluateManualPriceApi(
       symbol_or_cik: symbolOrCik,
       manual_price: manualPrice,
       manual_price_date: manualPriceDate,
+      ...(rulesetId ? { ruleset_id: rulesetId } : {}),
     }),
   });
   if (!res.ok) throw new Error(`manual_price_failed_${res.status}`);

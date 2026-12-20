@@ -93,9 +93,27 @@ test("full bilingual EN/AR flows, manual price, DCF 5x5 matrix, prefs persistenc
   await expect(page.getByTestId("verdict-breakdown")).toContainText("15.36%");
   await expect(page.getByText(/15\.36%/).nth(1)).toBeVisible();
 
-  // Vanguard ETF residual card (reset MIC filter from XNYS back to ALL)
+  // Market list filters -> PASS -> inspect clearly badged DEMO-PASS 6/6 report + axe scan
   await page.getByTestId("nav-market").click();
   await page.getByTestId("market-mic-filter").selectOption("ALL");
+  await page.getByTestId("market-verdict-filter").selectOption("PASS");
+  await expect(page.getByRole("button", { name: /DEMO-PASS/ })).toBeVisible();
+  await page.getByRole("button", { name: /DEMO-PASS/ }).click();
+  await expect(page.locator('[data-testid="verdict-badge"]')).toHaveAttribute("data-status", "PASS");
+  await expect(page.getByTestId("verdict-breakdown")).toContainText(
+    "All mandatory checks passed with verified evidence.",
+  );
+  await expect(page.getByTestId("report-origin")).toContainText("demonstration fixture");
+  await expect(page.getByText("0.125000 USD")).toBeVisible();
+  const axeEnPass = await new AxeBuilder({ page }).analyze();
+  expect(
+    axeEnPass.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+  ).toEqual([]);
+
+  // Vanguard ETF residual card (reset MIC and verdict filters back to ALL)
+  await page.getByTestId("nav-market").click();
+  await page.getByTestId("market-mic-filter").selectOption("ALL");
+  await page.getByTestId("market-verdict-filter").selectOption("ALL");
   await page.getByRole("button", { name: /VTI\*/ }).click();
   await expect(page.getByTestId("fund-breakdown-card")).toBeVisible();
 

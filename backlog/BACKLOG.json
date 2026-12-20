@@ -394,6 +394,24 @@
       "status": "done",
       "issue_ref": "#42",
       "pr_ref": "#43"
+    },
+    {
+      "id": "T22",
+      "title": "Add Clearly Badged 6/6 Passing Demonstration Equity Fixture (DEMO-PASS), PASS Market Filter & Audited Correction Display",
+      "scope": "Generate a clearly badged fictional DEMONSTRATION_FIXTURE_ONLY equity (DEMO-PASS) passing all 6 mandatory AAOIFI SS 21 checks via the real rule engine and 4 peer-reviewed EvidenceCorrection records, add PASS filter and audited correction attribution in web UI, verify with Playwright E2E + axe, and release v0.2.2.",
+      "dependencies": ["T21"],
+      "risk": "low",
+      "acceptance_criteria": [
+        "DEMO-PASS passes all 6/6 mandatory checks with Clause 3/4/6 purification 0.125000 USD and clear DEMONSTRATION_FIXTURE_ONLY badge",
+        "Market List filters PASS -> DEMO-PASS; CheckCard displays audited PR correction ID and reviewer",
+        "Zero real-issuer rulings fabricated; E2E + axe pass with 0 critical/serious violations; v0.2.2 released"
+      ],
+      "test_command": "make check && npm --prefix apps/web run test:e2e && npm --prefix infra/cdk run synth",
+      "recommended_model_tier": "standard",
+      "observed_model_usage": "Antigravity Plan+Execute native routing",
+      "status": "done",
+      "issue_ref": "#44",
+      "pr_ref": "#45"
     }
   ]
 }

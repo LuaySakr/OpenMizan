@@ -25,6 +25,7 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | T19 | Fix XBRL Freshest-Period Selection, Clause 3/4/3 Upper-Bound Proof, 3/19 Context, SIC Cues & Audited Corrections Wiring | T18 | high | reasoning | Antigravity Plan+Execute native routing | done | #38 | #40 |
 | T20 | Bilingual Check Breakdown UI, AAPL/MSFT/NVDA/JNJ/COST/JPM Live Re-Validation & v0.2.1 Release | T19 | low | standard | Antigravity Plan+Execute native routing | done | #39 | #41 |
 | T21 | Add DebtSecuritiesCurrent/Noncurrent Mapping (NVDA 3/4/3) & Restrict SIC Cue Provenance to Periodic Filings | T20 | low | standard | Antigravity Plan+Execute native routing | done | #42 | #43 |
+| T22 | Add Clearly Badged 6/6 Passing Demonstration Equity Fixture (DEMO-PASS), PASS Market Filter & Audited Correction Display | T21 | low | standard | Antigravity Plan+Execute native routing | done | #44 | #45 |
 
 ## Model Routing Note
 

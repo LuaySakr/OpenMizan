@@ -57,6 +57,25 @@
       "total_mandatory_checks": 6,
       "verdict": "FAIL",
       "verified_mandatory_checks": 4
+    },
+    {
+      "data_origin": "DEMONSTRATION_FIXTURE_ONLY",
+      "effective_time": "2026-12-19T00:00:00+00:00",
+      "exchange_name": "Demo Fixture Exchange (Not Real)",
+      "instrument_family": "COMMON_EQUITY",
+      "instrument_id": "demo-eq:0000000099:DEMO-PASS",
+      "is_otc": false,
+      "mic": "XNAS",
+      "name_ar": "سهم نموذجي مجتاز لجميع الشروط (بيانات تجريبية فقط)",
+      "name_en": "Example Passing Equity (Demo Fixture Only)",
+      "permanent_report_id": "demo-eq:0000000099:DEMO-PASS-2026-12-19-a32ab01d691d",
+      "permanent_url_path": "/reports/1.0.0/aaoifi-ss21-2026.1/demo-eq:0000000099:DEMO-PASS/2026-12-19/a32ab01d691d",
+      "price_dependent_checks_resolved": true,
+      "slug": "demo-eq_0000000099_DEMO-PASS",
+      "symbol": "DEMO-PASS",
+      "total_mandatory_checks": 6,
+      "verdict": "PASS",
+      "verified_mandatory_checks": 6
     }
   ],
   "schema_version": "1.0.0"

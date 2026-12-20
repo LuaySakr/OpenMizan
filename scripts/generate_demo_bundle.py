@@ -3,22 +3,38 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from openmizan.adapters.corrections import load_corrections_dir
+from openmizan.adapters.corrections import (
+    EvidenceCorrection,
+    apply_corrections_to_facts,
+    load_corrections_dir,
+)
+from openmizan.adapters.market_data import build_market_cap_fact
 from openmizan.adapters.sec_nport import load_nport_file
 from openmizan.instruments.fund import evaluate_fund
-from openmizan.models import EffectiveDatedSymbol, InstrumentFamily, SecurityIdentity
+from openmizan.models import (
+    EffectiveDatedSymbol,
+    EvaluationReport,
+    Fact,
+    FactLocator,
+    InstrumentFamily,
+    SecurityIdentity,
+    VerdictStatus,
+)
 from openmizan.pipeline import (
     build_enriched_report_payload,
     evaluate_sec_snapshot,
     load_sec_fixture_pair,
 )
-from openmizan.rules import canonical_report_json
+from openmizan.rules import canonical_report_json, evaluate_aaoifi_ss21
+from openmizan.versions import PARSER_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 SEC_FIXTURES = ROOT / "data" / "fixtures" / "sec"
@@ -26,6 +42,188 @@ NPORT_FIXTURES = ROOT / "data" / "fixtures" / "nport"
 PUBLISHED_DIR = ROOT / "data" / "published"
 WEB_DATA_DIR = ROOT / "apps" / "web" / "public" / "data"
 EFFECTIVE_TIME = datetime(2026, 12, 19, 0, 0, tzinfo=UTC)
+
+
+def _build_demo_passing_equity_report(
+    effective_time: datetime,
+) -> tuple[EvaluationReport, list[Fact]]:
+    """Build a clearly badged fictional equity passing all 6 mandatory AAOIFI SS 21 checks."""
+    identity = SecurityIdentity(
+        issuer_id="demo-cik:0000000099",
+        instrument_id="demo-eq:0000000099:DEMO-PASS",
+        share_class_id="demo-cls:0000000099:common",
+        listing_id="demo-lst:XNAS:DEMO-PASS",
+        cik=None,
+        name_en="Example Passing Equity (Demo Fixture Only)",
+        name_ar="سهم نموذجي مجتاز لجميع الشروط (بيانات تجريبية فقط)",
+        mic="XNAS",
+        exchange_name="Demo Fixture Exchange (Not Real)",
+        is_otc=False,
+        currency="USD",
+        timezone="America/New_York",
+        instrument_family=InstrumentFamily.COMMON_EQUITY,
+        symbols=(
+            EffectiveDatedSymbol(
+                symbol="DEMO-PASS",
+                mic="XNAS",
+                effective_from=date(2025, 1, 1),
+            ),
+        ),
+        sic_code="3571",
+    )
+    snap_hash = hashlib.sha256(b"openmizan-demo-pass-fixture-v1").hexdigest()
+    period_end = date(2026, 9, 30)
+    filed_date = date(2026, 11, 5)
+    known_at = datetime(2026, 11, 5, 21, 0, tzinfo=UTC)
+    locator = FactLocator(
+        document_url="fixture://demo-pass/fy2026-10k.htm",
+        filing_form="DEMO-10-K",
+        section="Consolidated Financial Statements",
+    )
+
+    def _f(
+        key: str,
+        value: Decimal,
+        *,
+        currency: str | None = "USD",
+        unit: str = "USD",
+        is_verified: bool = True,
+        note: str | None = None,
+    ) -> Fact:
+        return Fact(
+            fact_key=key,
+            value=value,
+            original_value=str(value),
+            currency=currency,
+            unit=unit,
+            period_end=period_end,
+            filed_date=filed_date,
+            known_at=known_at,
+            consolidated=True,
+            normalization_note=note
+            or "Fictional demonstration fixture input (not a real issuer).",
+            parser_version=PARSER_VERSION,
+            locator=locator,
+            snapshot_sha256=snap_hash,
+            is_verified=is_verified,
+            source_is_live=False,
+        )
+
+    shares_fact = _f(
+        "total_shares_outstanding", Decimal(100000000), currency=None, unit="shares"
+    )
+    mcap_fact = build_market_cap_fact(
+        price=Decimal("10.00"),
+        price_date=date(2026, 12, 18),
+        currency="USD",
+        shares=Decimal(100000000),
+        shares_fact=shares_fact,
+        is_manual=False,
+        source_is_live=False,
+    )
+    base_facts: list[Fact] = [
+        shares_fact,
+        mcap_fact,
+        _f("interest_bearing_debt", Decimal(120000000)),
+        _f(
+            "interest_bearing_deposits",
+            Decimal(50000000),
+            is_verified=False,
+            note="Demo fixture observable marketable securities lower bound (5.00%).",
+        ),
+        _f(
+            "interest_bearing_deposits_upper_bound",
+            Decimal(85000000),
+            is_verified=True,
+            note="Demo fixture conservative upper bound (50M securities + 35M cash = 8.50%).",
+        ),
+        _f("cash_and_equivalents_unverified_split", Decimal(35000000)),
+        _f("total_income", Decimal(1000000000)),
+        _f("operating_income", Decimal(220000000)),
+        _f("depreciation_amortization", Decimal(40000000)),
+        _f("net_income", Decimal(165000000)),
+        _f("stockholders_equity", Decimal(620000000)),
+        _f("total_liabilities", Decimal(260000000)),
+        _f("current_assets", Decimal(310000000)),
+        _f("current_liabilities", Decimal(140000000)),
+        _f("operating_cash_flow", Decimal(210000000)),
+        _f("capex", Decimal(50000000)),
+        _f("basic_shares", Decimal(100000000), currency=None, unit="shares"),
+        _f("diluted_shares", Decimal(100000000), currency=None, unit="shares"),
+    ]
+
+    def _corr(
+        cid: str,
+        key: str,
+        val: Decimal | bool,
+        rationale_en: str,
+        rationale_ar: str,
+        *,
+        currency: str | None = None,
+    ) -> EvidenceCorrection:
+        return EvidenceCorrection(
+            correction_id=cid,
+            target_instrument_id=identity.instrument_id,
+            target_fact_key=key,
+            effective_from=period_end,
+            reviewed_at=date(2026, 11, 20),
+            provenance_url="https://example.invalid/demo-pass/fy2026-10k",
+            provenance_locator="DEMO FIXTURE ONLY — Fictional audited filing & charter excerpt",
+            rationale_en=rationale_en,
+            rationale_ar=rationale_ar,
+            submitted_by="demo-analyst",
+            reviewed_by="demo-reviewer",
+            pr_url="https://github.com/LuaySakr/OpenMizan/pull/1",
+            verified_value=val,
+            currency=currency,
+        )
+
+    demo_corrections = [
+        _corr(
+            "demo-corr-act",
+            "primary_activity_permissible",
+            True,
+            "Demo fixture verification: fictional core revenue is entirely from permissible hardware sales.",
+            "تحقق تجريبي: كامل الإيرادات الأساسية الافتراضية من مبيعات أجهزة مباحة.",
+        ),
+        _corr(
+            "demo-corr-charter",
+            "charter_prohibits_non_compliant_core",
+            True,
+            "Demo fixture verification: fictional charter restricts core corporate objectives to permissible lines.",
+            "تحقق تجريبي: النظام الأساسي الافتراضي يقصر الأنشطة الأساسية على مجالات مباحة.",
+        ),
+        _corr(
+            "demo-corr-trad",
+            "tangible_asset_tradability_verified",
+            True,
+            "Demo fixture verification: fictional balance sheet satisfies Clause 3/19 tangible asset tradability.",
+            "تحقق تجريبي: قائمة المركز المالي الافتراضية تستوفي شرط تداول الأصول العينية في البند 3/19.",
+        ),
+        _corr(
+            "demo-corr-proh",
+            "prohibited_income",
+            Decimal(12500000),
+            "Demo fixture verification: fictional total prohibited income is $12.5M (1.25% of $1B revenue).",
+            "تحقق تجريبي: إجمالي الإيرادات المحرمة الافتراضي 12.5 مليون دولار (1.25% من 1 مليار دولار).",
+            currency="USD",
+        ),
+    ]
+    all_facts = apply_corrections_to_facts(
+        base_facts, demo_corrections, identity.instrument_id, effective_time
+    )
+    report = evaluate_aaoifi_ss21(
+        identity=identity,
+        facts=all_facts,
+        effective_time=effective_time,
+        data_origin="DEMONSTRATION_FIXTURE_ONLY",
+    )
+    assert report.verdict == VerdictStatus.PASS, (
+        f"Expected DEMO-PASS verdict PASS, got {report.verdict}"
+    )
+    assert report.coverage.verified_mandatory_checks == 6
+    assert report.purification is not None and report.purification.applicable is True
+    return report, all_facts
 
 
 def main() -> int:
@@ -137,6 +335,40 @@ def main() -> int:
                 "total_mandatory_checks": etf_report.coverage.total_mandatory_checks,
             }
         )
+
+    demo_report, demo_facts = _build_demo_passing_equity_report(EFFECTIVE_TIME)
+    demo_slug = demo_report.identity.instrument_id.replace(":", "_")
+    demo_payload = build_enriched_report_payload(
+        demo_report, demo_facts, EFFECTIVE_TIME
+    )
+    demo_serialized = json.dumps(
+        demo_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+    for base in (PUBLISHED_DIR, WEB_DATA_DIR):
+        (base / "reports" / f"{demo_slug}.json").write_text(
+            demo_serialized, encoding="utf-8"
+        )
+    index_items.append(
+        {
+            "slug": demo_slug,
+            "instrument_id": demo_report.identity.instrument_id,
+            "permanent_report_id": demo_report.permanent_report_id,
+            "permanent_url_path": demo_report.permanent_url_path,
+            "symbol": "DEMO-PASS",
+            "name_en": demo_report.identity.name_en,
+            "name_ar": demo_report.identity.name_ar,
+            "mic": demo_report.identity.mic,
+            "exchange_name": demo_report.identity.exchange_name,
+            "is_otc": False,
+            "instrument_family": demo_report.identity.instrument_family.value,
+            "verdict": demo_report.verdict.value,
+            "data_origin": demo_report.data_origin,
+            "effective_time": demo_report.effective_time.isoformat(),
+            "price_dependent_checks_resolved": demo_report.coverage.price_dependent_checks_resolved,
+            "verified_mandatory_checks": demo_report.coverage.verified_mandatory_checks,
+            "total_mandatory_checks": demo_report.coverage.total_mandatory_checks,
+        }
+    )
 
     index_payload = {
         "schema_version": "1.0.0",

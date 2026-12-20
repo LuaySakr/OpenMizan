@@ -10,12 +10,12 @@
 | Aspect | Source Requirement (SS 21) | OpenMizan Implementation Choice |
 | --- | --- | --- |
 | Debt ratio denominator | Market capitalization (Clause `3/4/2`) | Dated price × filing diluted/common share count (NO 24-month or 36-month rolling average substitution). Missing price -> `INSUFFICIENT_DATA`. |
-| Deposits ratio denominator | Market capitalization (Clause `3/4/3`) | Same dated market capitalization; total cash is **never** equated with interest-bearing deposits. Unverified cash split -> `INSUFFICIENT_DATA`. |
+| Deposits ratio denominator | Market capitalization (Clause `3/4/3`) | Same dated market capitalization; total cash is **never** silently equated with interest-bearing deposits. When observable securities are missing or partial, OpenMizan may prove `PASS` **only** via the conservative verified upper bound (`(cash + non-overlapping marketable securities) / market_cap <= 30%`, reason `within_threshold_upper_bound`); if the upper bound exceeds `30%`, the check stays `INSUFFICIENT_DATA` (`unverified_partial_numerator`). |
 | Ratio threshold precision | Exact caps: `< / <= 30%`, `<= 5%` | Unrounded exact `Decimal` comparison **before** display rounding. Configured in declarative rule JSON as `RATIO_LTE` (`0.30` and `0.05` — documented as an explicit boundary choice). |
 | Reference period | Latest financial statements / budget (Clause `3/4/5`) | Latest filed audited annual or reviewed interim report `<= effective_time`; stale threshold default `450` days (annual) / `180` days (interim). |
 | Charter condition | Memorandum/articles of association check (Clause `3/4/1`) | Requires verified human-reviewed charter evidence; SIC code or 10-K text alone **cannot** pass this check (`PENDING_REVIEW`). |
 | Missing prohibited income | Must not assume compliance without evidence | Missing prohibited income stays `None` -> `INSUFFICIENT_DATA`, **never** treated as `0`. |
-| Empty ruleset / partial checks | Cannot certify pass with incomplete mandatory conditions | Empty ruleset -> `UNSUPPORTED`. Any applicable mandatory check with `implementation_status != IMPLEMENTED` prevents overall `PASS`. |
+| Empty ruleset / partial checks | Cannot certify pass with incomplete mandatory conditions | Empty ruleset -> `UNSUPPORTED`. Any applicable mandatory check with `implementation_status != IMPLEMENTED` prevents overall `PASS` **unless** verified by a peer-reviewed PR `EvidenceCorrection` (`is_verified=True`, `correction_id`, and `correction_reviewer` distinct from `submitted_by`). |
 
 ## Clause Matrix
 

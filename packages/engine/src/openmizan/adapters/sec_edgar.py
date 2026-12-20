@@ -376,6 +376,22 @@ def _point_to_fact(
     )
 
 
+def _select_freshest_priority(candidates: list[tuple[int, RawXbrlPoint]]) -> RawXbrlPoint | None:
+    """Prefer latest period_end first; break ties by mapping priority, filed date, amendment, accession."""
+    if not candidates:
+        return None
+    return max(
+        candidates,
+        key=lambda pair: (
+            pair[1].end,
+            -pair[0],
+            pair[1].filed,
+            1 if pair[1].form.endswith("/A") else 0,
+            pair[1].accn,
+        ),
+    )[1]
+
+
 def _extract_debt_sum(
     companyfacts: dict[str, Any],
     cik10: str,
@@ -411,13 +427,13 @@ def _extract_debt_sum(
     if "DebtCurrent" in chosen_st and ("CommercialPaper" in chosen_st or "LongTermDebtCurrent" in chosen_st):
         del chosen_st["DebtCurrent"]
 
-    chosen_lt: RawXbrlPoint | None = None
-    for c in long_term_concepts:
+    lt_candidates: list[tuple[int, RawXbrlPoint]] = []
+    for idx, c in enumerate(long_term_concepts):
         pts = _collect_points(companyfacts, "us-gaap", c, effective_date, ("USD",))
         latest = select_latest_instant(pts)
         if latest is not None:
-            chosen_lt = latest
-            break
+            lt_candidates.append((idx, latest))
+    chosen_lt = _select_freshest_priority(lt_candidates)
 
     components: list[RawXbrlPoint] = list(chosen_st.values())
     if chosen_lt is not None:
@@ -480,7 +496,7 @@ def _extract_marketable_securities_sum(
     effective_date: date,
     *,
     is_live: bool,
-) -> list[Fact]:
+) -> tuple[list[Fact], RawXbrlPoint | None]:
     """Extract observable marketable securities lower bound (never equating total cash with deposits)."""
     out: list[Fact] = []
     current_candidates = (
@@ -494,25 +510,25 @@ def _extract_marketable_securities_sum(
         "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent",
         "HeldToMaturitySecuritiesNoncurrent",
     )
-    curr_pt: RawXbrlPoint | None = None
-    for c in current_candidates:
+    curr_list: list[tuple[int, RawXbrlPoint]] = []
+    for idx, c in enumerate(current_candidates):
         pts = _collect_points(companyfacts, "us-gaap", c, effective_date, ("USD",))
         cand = select_latest_instant(pts)
         if cand is not None:
-            curr_pt = cand
-            break
+            curr_list.append((idx, cand))
+    curr_pt = _select_freshest_priority(curr_list)
 
-    nc_pt: RawXbrlPoint | None = None
-    for c in noncurrent_candidates:
+    nc_list: list[tuple[int, RawXbrlPoint]] = []
+    for idx, c in enumerate(noncurrent_candidates):
         pts = _collect_points(companyfacts, "us-gaap", c, effective_date, ("USD",))
         cand = select_latest_instant(pts)
         if cand is not None:
-            nc_pt = cand
-            break
+            nc_list.append((idx, cand))
+    nc_pt = _select_freshest_priority(nc_list)
 
     selected = [p for p in (curr_pt, nc_pt) if p is not None]
     if not selected:
-        return out
+        return out, nc_pt
 
     target_end = max(p.end for p in selected)
     aligned = [p for p in selected if p.end == target_end]
@@ -561,7 +577,185 @@ def _extract_marketable_securities_sum(
         is_live=is_live,
     ).model_copy(update={"is_verified": False})
     out.append(partial_deposit_fact)
-    return out
+    return out, nc_pt
+
+
+def _derive_deposit_upper_bound_and_tradability(
+    facts: list[Fact],
+    nc_pt: RawXbrlPoint | None,
+    snapshot_sha256: str,
+    *,
+    is_live: bool,
+) -> list[Fact]:
+    """Derive conservative 100%-cash deposit upper bound and Clause 3/19 balance-sheet context."""
+    derived: list[Fact] = []
+    by_key = {f.fact_key: f for f in facts}
+    cash_fact = by_key.get("cash_and_equivalents_unverified_split")
+    confirmed_fact = by_key.get("interest_bearing_deposits_confirmed")
+    ta_fact = by_key.get("total_assets")
+    ar_fact = by_key.get("accounts_receivable")
+
+    nc_ccy = ("USD" if nc_pt.unit in ("USD", "USD/shares") else None) if nc_pt is not None else None
+
+    if cash_fact is not None and isinstance(cash_fact.value, Decimal):
+        cash_concept = (cash_fact.locator.xbrl_concept or "").split(":")[-1]
+        if cash_concept == "CashCashEquivalentsAndShortTermInvestments":
+            add_nc = (
+                nc_pt.val
+                if nc_pt is not None and nc_pt.end == cash_fact.period_end and nc_ccy == cash_fact.currency
+                else Decimal("0")
+            )
+            upper_val = cash_fact.value + add_nc
+            note = (
+                f"Conservative upper bound assuming 100% of {cash_concept}={cash_fact.value}"
+                + (
+                    f" plus noncurrent securities ({nc_pt.concept}={add_nc})"
+                    if add_nc > Decimal("0") and nc_pt is not None
+                    else ""
+                )
+                + f" at {cash_fact.period_end.isoformat()} is interest-bearing (no double-counting)."
+            )
+            derived.append(
+                cash_fact.model_copy(
+                    update={
+                        "fact_key": "interest_bearing_deposits_upper_bound",
+                        "value": upper_val,
+                        "original_value": str(upper_val),
+                        "normalization_note": note,
+                        "is_verified": True,
+                        "source_is_live": is_live,
+                    }
+                )
+            )
+        elif (
+            confirmed_fact is not None
+            and isinstance(confirmed_fact.value, Decimal)
+            and confirmed_fact.period_end == cash_fact.period_end
+            and confirmed_fact.currency == cash_fact.currency
+        ):
+            upper_val = cash_fact.value + confirmed_fact.value
+            anchor = max(
+                (cash_fact, confirmed_fact),
+                key=lambda f: (f.filed_date, f.locator.accession or ""),
+            )
+            note = (
+                f"Conservative upper bound assuming 100% of {cash_concept}={cash_fact.value} "
+                f"plus observable marketable securities={confirmed_fact.value} "
+                f"at {cash_fact.period_end.isoformat()} is interest-bearing."
+            )
+            derived.append(
+                anchor.model_copy(
+                    update={
+                        "fact_key": "interest_bearing_deposits_upper_bound",
+                        "value": upper_val,
+                        "original_value": str(upper_val),
+                        "period_end": cash_fact.period_end,
+                        "normalization_note": note,
+                        "is_verified": True,
+                        "source_is_live": is_live,
+                    }
+                )
+            )
+        elif confirmed_fact is None:
+            note = (
+                f"Conservative upper bound assuming 100% of {cash_concept}={cash_fact.value} "
+                f"at {cash_fact.period_end.isoformat()} is interest-bearing "
+                "(no separate marketable securities disclosed)."
+            )
+            derived.append(
+                cash_fact.model_copy(
+                    update={
+                        "fact_key": "interest_bearing_deposits_upper_bound",
+                        "value": cash_fact.value,
+                        "original_value": str(cash_fact.value),
+                        "normalization_note": note,
+                        "is_verified": True,
+                        "source_is_live": is_live,
+                    }
+                )
+            )
+
+    if ta_fact is not None and isinstance(ta_fact.value, Decimal) and ta_fact.value > Decimal("0"):
+        ta_end = ta_fact.period_end
+        ta_ccy = ta_fact.currency
+        cash_aligned = (
+            cash_fact
+            if cash_fact is not None
+            and isinstance(cash_fact.value, Decimal)
+            and cash_fact.period_end == ta_end
+            and cash_fact.currency == ta_ccy
+            else None
+        )
+        ar_aligned = (
+            ar_fact
+            if ar_fact is not None
+            and isinstance(ar_fact.value, Decimal)
+            and ar_fact.period_end == ta_end
+            and ar_fact.currency == ta_ccy
+            else None
+        )
+        if cash_aligned is not None or ar_aligned is not None:
+            cash_val = (
+                cash_aligned.value
+                if cash_aligned is not None and isinstance(cash_aligned.value, Decimal)
+                else Decimal("0")
+            )
+            cash_concept = (
+                (cash_aligned.locator.xbrl_concept or "").split(":")[-1] if cash_aligned is not None else ""
+            )
+            if cash_concept == "CashCashEquivalentsAndShortTermInvestments":
+                sec_val = (
+                    nc_pt.val
+                    if nc_pt is not None and nc_pt.end == ta_end and nc_ccy == ta_ccy
+                    else Decimal("0")
+                )
+            elif (
+                confirmed_fact is not None
+                and isinstance(confirmed_fact.value, Decimal)
+                and confirmed_fact.period_end == ta_end
+                and confirmed_fact.currency == ta_ccy
+            ):
+                sec_val = confirmed_fact.value
+            else:
+                sec_val = Decimal("0")
+            ar_val = (
+                ar_aligned.value
+                if ar_aligned is not None and isinstance(ar_aligned.value, Decimal)
+                else Decimal("0")
+            )
+            monetary = cash_val + sec_val + ar_val
+            non_monetary = max(Decimal("0"), ta_fact.value - monetary)
+            ratio = non_monetary / ta_fact.value
+            pct = (ratio * Decimal("100")).quantize(Decimal("0.01"))
+            ar_note = f"receivables={ar_val}" if ar_aligned is not None else "receivables=absent"
+            derived.append(
+                Fact(
+                    fact_key="tangible_asset_tradability_verified",
+                    value=(ratio >= Decimal("0.30")),
+                    original_value=(
+                        f"non_monetary_ratio={pct}% "
+                        f"(non_monetary={non_monetary}, monetary={monetary}, total_assets={ta_fact.value})"
+                    ),
+                    currency=None,
+                    period_end=ta_end,
+                    filed_date=ta_fact.filed_date,
+                    known_at=ta_fact.known_at,
+                    consolidated=True,
+                    normalization_note=(
+                        f"Balance-sheet context at {ta_end.isoformat()}: "
+                        f"cash={cash_val}, securities={sec_val}, {ar_note}, "
+                        f"monetary={monetary}, non_monetary={non_monetary}, "
+                        f"total_assets={ta_fact.value} ({pct}% non-monetary). "
+                        "Context cue ONLY — filing-note verification required for Clause 3/19."
+                    ),
+                    parser_version=PARSER_VERSION,
+                    locator=ta_fact.locator,
+                    snapshot_sha256=snapshot_sha256,
+                    is_verified=False,
+                    source_is_live=is_live,
+                )
+            )
+    return derived
 
 
 def extract_facts_from_companyfacts(
@@ -590,16 +784,15 @@ def extract_facts_from_companyfacts(
             is_live=is_live,
         )
     )
-    facts.extend(
-        _extract_marketable_securities_sum(
-            companyfacts,
-            cik10,
-            primary_docs,
-            snapshot_sha256,
-            eff_date,
-            is_live=is_live,
-        )
+    sec_facts, nc_pt = _extract_marketable_securities_sum(
+        companyfacts,
+        cik10,
+        primary_docs,
+        snapshot_sha256,
+        eff_date,
+        is_live=is_live,
     )
+    facts.extend(sec_facts)
 
     for fact_key, spec in groups.items():
         if fact_key in (
@@ -613,8 +806,8 @@ def extract_facts_from_companyfacts(
         overrides: dict[str, str] = spec.get("taxonomy_override", {})
         note: str | None = spec.get("note")
 
-        selected: RawXbrlPoint | None = None
-        for concept in concepts:
+        concept_candidates: list[tuple[int, RawXbrlPoint]] = []
+        for idx, concept in enumerate(concepts):
             tax = overrides.get(concept, "us-gaap")
             units = ("shares", "USD") if "shares" in fact_key else ("USD", "USD/shares", "shares")
             pts = _collect_points(companyfacts, tax, concept, eff_date, units)
@@ -627,9 +820,9 @@ def extract_facts_from_companyfacts(
             else:
                 cand = select_latest_instant(pts) or select_latest_annual_duration(pts)
             if cand is not None:
-                selected = cand
-                break
+                concept_candidates.append((idx, cand))
 
+        selected = _select_freshest_priority(concept_candidates)
         if selected is None:
             continue
 
@@ -645,8 +838,8 @@ def extract_facts_from_companyfacts(
             )
         )
 
-        # Surface observable interest_income as unverified lower bound for prohibited_income (NEVER zero!)
-        if fact_key == "interest_income":
+        # Surface positive observable interest_income as unverified lower bound (NEVER zero or negative!)
+        if fact_key == "interest_income" and selected.val > Decimal("0"):
             partial_proh = _point_to_fact(
                 "prohibited_income",
                 selected,
@@ -660,6 +853,15 @@ def extract_facts_from_companyfacts(
                 is_live=is_live,
             ).model_copy(update={"is_verified": False})
             facts.append(partial_proh)
+
+    facts.extend(
+        _derive_deposit_upper_bound_and_tradability(
+            facts,
+            nc_pt,
+            snapshot_sha256,
+            is_live=is_live,
+        )
+    )
 
     # Populate SIC activity cue (NEVER proves compliance alone -> is_verified=False)
     sic_raw = submissions.get("sic")

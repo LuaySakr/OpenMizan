@@ -60,14 +60,17 @@
     "interest_income": {
       "concepts": [
         "InvestmentIncomeInterest",
+        "InvestmentIncomeNet",
+        "InvestmentIncomeInterestAndDividend",
+        "InterestAndDividendIncomeSecurities",
         "InterestIncomeOperating",
         "InterestAndDividendIncomeOperating",
         "InterestIncomeOther",
         "InterestIncomeExpenseNet"
       ],
       "period_type": "duration",
-      "selection": "first_available",
-      "note": "Interest income cue for Clause 3/4/4. Missing remains None (never zero)."
+      "selection": "freshest_priority",
+      "note": "Interest income cue for Clause 3/4/4. Missing or non-positive net expense remains None for prohibited_income (never zero)."
     },
     "total_shares_outstanding": {
       "concepts": [
@@ -108,6 +111,21 @@
     },
     "accounts_receivable": {
       "concepts": ["AccountsReceivableNetCurrent"],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "inventory": {
+      "concepts": ["InventoryNet"],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "goodwill": {
+      "concepts": ["Goodwill"],
+      "period_type": "instant",
+      "selection": "first_available"
+    },
+    "intangible_assets_net": {
+      "concepts": ["IntangibleAssetsNetExcludingGoodwill"],
       "period_type": "instant",
       "selection": "first_available"
     },

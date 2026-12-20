@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from openmizan.adapters.corrections import load_corrections_dir
 from openmizan.adapters.sec_nport import load_nport_file
 from openmizan.instruments.fund import evaluate_fund
 from openmizan.models import EffectiveDatedSymbol, InstrumentFamily, SecurityIdentity
@@ -34,6 +35,7 @@ def main() -> int:
     (WEB_DATA_DIR / "reports").mkdir(parents=True, exist_ok=True)
 
     index_items: list[dict[str, Any]] = []
+    corrections = load_corrections_dir(ROOT / "data" / "corrections")
     for sub_path in sorted(SEC_FIXTURES.glob("CIK*_submissions.json")):
         cik10 = sub_path.name.split("_")[0].replace("CIK", "")
         sub, cf, sha = load_sec_fixture_pair(SEC_FIXTURES, cik10)
@@ -42,6 +44,7 @@ def main() -> int:
             cf,
             sha,
             EFFECTIVE_TIME,
+            corrections=corrections,
             data_origin="REAL_SEC_EDGAR_SNAPSHOT",
             is_live=False,
         )

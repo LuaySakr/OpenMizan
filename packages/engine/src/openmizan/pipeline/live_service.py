@@ -15,6 +15,7 @@ from typing import Any
 
 import httpx
 
+from openmizan.adapters.corrections import load_corrections_dir
 from openmizan.adapters.http_client import SafeHttpClient
 from openmizan.adapters.sec_edgar import SecEdgarAdapter, normalize_cik
 from openmizan.adapters.us_universe import SEC_UNIVERSE_RIGHTS, resolve_mic
@@ -81,6 +82,10 @@ def _default_fixtures_dir() -> Path:
     return Path(os.environ.get("SEC_FIXTURES_DIR", "data/fixtures/sec"))
 
 
+def _default_corrections_dir() -> Path:
+    return Path(os.environ.get("OPENMIZAN_CORRECTIONS_DIR", "data/corrections"))
+
+
 def _normalize_symbol(raw: str) -> str:
     return raw.strip().upper().replace(".", "-")
 
@@ -127,6 +132,7 @@ class LiveSecLookupService:
         published_dir: Path | None = None,
         fixtures_dir: Path | None = None,
         cache_dir: Path | None = None,
+        corrections_dir: Path | None = None,
         client: SafeHttpClient | None = None,
         live_enabled: bool | None = None,
         max_bytes: int = DEFAULT_LIVE_MAX_BYTES,
@@ -134,6 +140,7 @@ class LiveSecLookupService:
         self.published_dir = published_dir if published_dir is not None else _default_published_dir()
         self.fixtures_dir = fixtures_dir if fixtures_dir is not None else _default_fixtures_dir()
         self.cache_dir = cache_dir if cache_dir is not None else _default_cache_dir()
+        self.corrections_dir = corrections_dir if corrections_dir is not None else _default_corrections_dir()
         self.live_enabled = _is_live_sec_enabled() if live_enabled is None else live_enabled
         self.client = client or SafeHttpClient(
             user_agent=_default_user_agent(),
@@ -394,6 +401,7 @@ class LiveSecLookupService:
         eff = effective_time or datetime.now(UTC)
         cik10 = self._resolve_cik(symbol_or_cik)
         sub, cf, sha, fetched_live = self._load_or_fetch_sec_pair(cik10)
+        corrections = load_corrections_dir(self.corrections_dir)
         report, facts = evaluate_sec_snapshot(
             sub,
             cf,
@@ -401,6 +409,7 @@ class LiveSecLookupService:
             eff,
             manual_price=manual_price,
             manual_price_date=manual_price_date,
+            corrections=corrections,
             data_origin="LIVE_SEC_EDGAR_FETCH" if fetched_live else "REAL_SEC_EDGAR_SNAPSHOT",
             is_live=fetched_live,
         )

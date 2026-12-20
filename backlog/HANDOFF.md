@@ -1,6 +1,6 @@
 # OpenMizan Handoff
 
-- **Release**: `v0.2.1` — all planned backlog tasks `T01`–`T20` completed (`#15`–`#28`, `#29` Docker runners, `#34`–`#37`, `#40`–`#41`; Issues `#1`–`#14`, `#30`–`#33`, `#38`–`#39`).
+- **Release**: `v0.2.1` — all planned backlog tasks `T01`–`T21` completed (`#15`–`#28`, `#29` Docker runners, `#34`–`#37`, `#40`–`#41`, `#43`; Issues `#1`–`#14`, `#30`–`#33`, `#38`–`#39`, `#42`).
 - **Run Any US Stock Locally**: Stop any old server on port `8765`, then run `make dev` — launches the live `/v1/*` API (full SEC EDGAR universe search & on-demand evaluation) + Vite EN LTR / AR RTL UI together.
 - **Verified Evidence Separation**:
   - **Real public-domain SEC EDGAR snapshots (offline)**: AAPL (`CIK0000320193`, `10-K` filed `2026-11-03`, passes both `3/4/2` `2.49%` & `3/4/3` `4.19%` upper bound at `$225`), JPM (`CIK0000019617`, deterministic `FAIL` on Clause `3/4/4` at `15.36%`), Vanguard Form `NPORT-P` (`0000036405-26-000663`, truncated verbatim to first 20 holdings with residual preserved).

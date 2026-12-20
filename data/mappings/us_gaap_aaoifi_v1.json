@@ -29,9 +29,11 @@
       "concepts": [
         "MarketableSecuritiesCurrent",
         "ShortTermInvestments",
+        "DebtSecuritiesCurrent",
         "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
         "HeldToMaturitySecuritiesCurrent",
-        "MarketableSecuritiesNoncurrent"
+        "MarketableSecuritiesNoncurrent",
+        "DebtSecuritiesNoncurrent"
       ],
       "period_type": "instant",
       "selection": "explicit_securities",

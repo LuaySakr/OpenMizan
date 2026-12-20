@@ -354,3 +354,78 @@ def test_freshest_period_beats_retired_higher_priority_concept_and_skips_negativ
     # SIC 3674 semiconductor cue emitted as unverified
     assert by_key["primary_activity_permissible"].value is True
     assert by_key["primary_activity_permissible"].is_verified is False
+
+
+def test_debt_securities_current_beats_stale_marketable_securities_and_sic_ignores_form_4() -> None:
+    sub = {
+        "cik": "0001045810",
+        "name": "Securities Shift Corp",
+        "tickers": ["SHFT"],
+        "exchanges": ["NASDAQ"],
+        "sic": "3674",
+        "filings": {
+            "recent": {
+                "accessionNumber": ["0001045810-26-000099", "0001045810-26-000010"],
+                "primaryDocument": ["form4.xml", "shft-10q.htm"],
+                "form": ["4", "10-Q"],
+                "filingDate": ["2026-12-17", "2026-12-09"],
+            }
+        },
+    }
+    cf = {
+        "cik": 1045810,
+        "entityName": "Securities Shift Corp",
+        "facts": {
+            "us-gaap": {
+                "CashAndCashEquivalentsAtCarryingValue": {
+                    "units": {
+                        "USD": [
+                            {
+                                "end": "2026-10-25",
+                                "filed": "2026-12-09",
+                                "accn": "0001045810-26-000010",
+                                "form": "10-Q",
+                                "val": 29_089_000_000,
+                            }
+                        ]
+                    }
+                },
+                # Retired prior-year concept must lose to fresher DebtSecuritiesCurrent
+                "MarketableSecuritiesCurrent": {
+                    "units": {
+                        "USD": [
+                            {
+                                "end": "2025-10-26",
+                                "filed": "2025-11-19",
+                                "accn": "0001045810-25-000005",
+                                "form": "10-Q",
+                                "val": 49_122_000_000,
+                            }
+                        ]
+                    }
+                },
+                "DebtSecuritiesCurrent": {
+                    "units": {
+                        "USD": [
+                            {
+                                "end": "2026-10-25",
+                                "filed": "2026-12-09",
+                                "accn": "0001045810-26-000010",
+                                "form": "10-Q",
+                                "val": 24_423_000_000,
+                            }
+                        ]
+                    }
+                },
+            }
+        },
+    }
+    facts = extract_facts_from_companyfacts(sub, cf, "d" * 64, datetime(2026, 12, 20, tzinfo=UTC))
+    by_key = {f.fact_key: f for f in facts}
+    assert by_key["interest_bearing_deposits_confirmed"].value == Decimal("24423000000")
+    assert by_key["interest_bearing_deposits_confirmed"].period_end == date(2026, 10, 25)
+    assert by_key["interest_bearing_deposits_upper_bound"].value == Decimal("53512000000")
+    assert by_key["interest_bearing_deposits_upper_bound"].is_verified is True
+    sic_fact = by_key["primary_activity_permissible"]
+    assert sic_fact.locator.filing_form == "10-Q"
+    assert sic_fact.filed_date == date(2026, 12, 9)

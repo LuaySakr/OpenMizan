@@ -376,6 +376,24 @@
       "status": "done",
       "issue_ref": "#39",
       "pr_ref": "#41"
+    },
+    {
+      "id": "T21",
+      "title": "Add DebtSecuritiesCurrent/Noncurrent Mapping (NVDA 3/4/3) & Restrict SIC Cue Provenance to Periodic Filings",
+      "scope": "Add DebtSecuritiesCurrent and DebtSecuritiesNoncurrent to interest_bearing_deposits_confirmed mapping and _extract_marketable_securities_sum so NVDA FY2027 Q3 aligns on period_end and passes Clause 3/4/3 via within_threshold_upper_bound; prefer periodic financial filings (10-K/10-Q/20-F/6-K) then ALLOWED_FORMS over Form 4 insider filings for SIC cue provenance.",
+      "dependencies": ["T20"],
+      "risk": "low",
+      "acceptance_criteria": [
+        "DebtSecuritiesCurrent on fresher period_end supersedes stale MarketableSecuritiesCurrent and aligns with cash to emit interest_bearing_deposits_upper_bound",
+        "Form 4 insider filings never override latest periodic 10-K/10-Q filing date on primary_activity_permissible",
+        "All 5 non-banks (AAPL, MSFT, NVDA, JNJ, COST) pass both 3/4/2 and 3/4/3 live; synthetic audited-PASS proof over real AAPL hits PASS (6/6)"
+      ],
+      "test_command": "make policy && make lint && make typecheck && .venv/bin/python scripts/check_reproducibility.py && .venv/bin/pytest packages/engine/tests",
+      "recommended_model_tier": "standard",
+      "observed_model_usage": "Antigravity Plan+Execute native routing",
+      "status": "done",
+      "issue_ref": "#42",
+      "pr_ref": "#43"
     }
   ]
 }

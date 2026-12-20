@@ -6,6 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `T15`: Live US SEC EDGAR universe search & on-demand stock evaluation service (`LiveSecLookupService`), shared `build_enriched_report_payload`, new API routes (`GET /v1/lookup/{symbol_or_cik}`, `POST /v1/evaluate/live`, CORS `OPTIONS`, full DCF 5x5 sensitivity matrix & conditional band), and expanded API/loopback/CLI/`market_data` test coverage.
 - 3-replica ephemeral Docker self-hosted GitHub Actions runner stack (`ci/runner/Dockerfile`, `ci/runner/docker-entrypoint.sh`, `docker-compose.runner.yml`, `.env.runner.example`) with pre-installed Python/Node 22/Playwright Chromium (`1.66.1`) deps, unprivileged `runner` user, no Docker socket mount, and direct routing for trusted same-repo jobs (`fork` PRs forced to `ubuntu-latest`; instant override via `USE_GITHUB_HOSTED_RUNNERS=true`).
 
 ## [0.1.0] - 2026-12-19

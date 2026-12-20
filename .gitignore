@@ -237,3 +237,5 @@ infra/cdk/dist/
 .DS_Store
 
 .env.runner
+data/snapshots/
+infra/cdk/lambda_dist/

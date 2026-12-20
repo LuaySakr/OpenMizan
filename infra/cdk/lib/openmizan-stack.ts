@@ -1,3 +1,4 @@
+import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import * as apigatewayv2 from "aws-cdk-lib/aws-apigatewayv2";
 import * as apigatewayv2Integrations from "aws-cdk-lib/aws-apigatewayv2-integrations";
@@ -99,20 +100,24 @@ export class OpenMizanStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
+    const lambdaAssetPath = path.join(__dirname, "..", "lambda_dist");
+    const lambdaCode = lambda.Code.fromAsset(lambdaAssetPath);
+
     const apiHandler = new lambda.Function(this, "ApiHandler", {
       runtime: lambda.Runtime.PYTHON_3_12,
-      handler: "index.handler",
-      code: lambda.Code.fromInline(
-        'import json\ndef handler(event, context):\n    return {"statusCode": 200, "headers": {"content-type": "application/json"}, "body": json.dumps({"status": "ok", "service": "openmizan"})}\n',
-      ),
+      handler: "api_entrypoint.handler",
+      code: lambdaCode,
       memorySize: 256,
-      timeout: cdk.Duration.seconds(10),
+      timeout: cdk.Duration.seconds(15),
       reservedConcurrentExecutions: 10,
       logGroup: apiLogGroup,
       environment: {
         ENV_NAME: props.envName,
         METADATA_TABLE: this.metadataTable.tableName,
         EVIDENCE_BUCKET: this.evidenceBucket.bucketName,
+        PUBLISHED_DATA_DIR: "/var/task/data/published",
+        OPENMIZAN_CACHE_DIR: "/tmp/openmizan-cache",
+        OPENMIZAN_LIVE_SEC: "1",
       },
     });
     this.metadataTable.grantReadData(apiHandler);
@@ -120,10 +125,8 @@ export class OpenMizanStack extends cdk.Stack {
 
     const workerHandler = new lambda.Function(this, "WorkerHandler", {
       runtime: lambda.Runtime.PYTHON_3_12,
-      handler: "index.handler",
-      code: lambda.Code.fromInline(
-        'def handler(event, context):\n    return {"batchItemFailures": []}\n',
-      ),
+      handler: "worker_entrypoint.handler",
+      code: lambdaCode,
       memorySize: 512,
       timeout: cdk.Duration.seconds(60),
       reservedConcurrentExecutions: 5,
@@ -152,6 +155,15 @@ export class OpenMizanStack extends cdk.Stack {
 
     this.httpApi = new apigatewayv2.HttpApi(this, "OpenMizanHttpApi", {
       apiName: `openmizan-api-${props.envName}`,
+      corsPreflight: {
+        allowOrigins: ["*"],
+        allowMethods: [
+          apigatewayv2.CorsHttpMethod.GET,
+          apigatewayv2.CorsHttpMethod.POST,
+          apigatewayv2.CorsHttpMethod.OPTIONS,
+        ],
+        allowHeaders: ["content-type"],
+      },
     });
     const defaultStage = this.httpApi.defaultStage?.node.defaultChild as apigatewayv2.CfnStage;
     defaultStage.defaultRouteSettings = {
@@ -159,14 +171,28 @@ export class OpenMizanStack extends cdk.Stack {
       throttlingRateLimit: props.envName === "prod" ? 50 : 10,
     };
 
-    this.httpApi.addRoutes({
-      path: "/health",
-      methods: [apigatewayv2.HttpMethod.GET],
-      integration: new apigatewayv2Integrations.HttpLambdaIntegration(
-        "HealthIntegration",
-        apiHandler,
-      ),
-    });
+    const apiIntegration = new apigatewayv2Integrations.HttpLambdaIntegration(
+      "ApiLambdaIntegration",
+      apiHandler,
+    );
+    const routes: Array<{ path: string; method: apigatewayv2.HttpMethod }> = [
+      { path: "/health", method: apigatewayv2.HttpMethod.GET },
+      { path: "/v1/instruments/coverage", method: apigatewayv2.HttpMethod.GET },
+      { path: "/v1/search", method: apigatewayv2.HttpMethod.GET },
+      { path: "/v1/universe/summary", method: apigatewayv2.HttpMethod.GET },
+      { path: "/v1/reports/{slug}", method: apigatewayv2.HttpMethod.GET },
+      { path: "/v1/lookup/{symbol}", method: apigatewayv2.HttpMethod.GET },
+      { path: "/v1/evaluate/live", method: apigatewayv2.HttpMethod.POST },
+      { path: "/v1/evaluate/manual-price", method: apigatewayv2.HttpMethod.POST },
+      { path: "/v1/valuation/dcf", method: apigatewayv2.HttpMethod.POST },
+    ];
+    for (const r of routes) {
+      this.httpApi.addRoutes({
+        path: r.path,
+        methods: [r.method],
+        integration: apiIntegration,
+      });
+    }
 
     // CloudWatch Alarms (DLQ depth, API errors, Worker errors, stale data freshness)
     new cloudwatch.Alarm(this, "DlqDepthAlarm", {

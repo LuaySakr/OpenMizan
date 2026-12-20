@@ -209,6 +209,9 @@ jobs:
         working-directory: infra/cdk
         run: pnpm install --frozen-lockfile
 
+      - name: Build Lambda asset bundle
+        run: python3 scripts/build_lambda_bundle.py
+
       - name: Typecheck, test, and synth
         working-directory: infra/cdk
         run: |

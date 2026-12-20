@@ -75,6 +75,7 @@ export interface LocalPreviewInputs {
   total_shares_outstanding: string | null;
   interest_bearing_debt: string | null;
   interest_bearing_deposits_lower_bound: string | null;
+  interest_bearing_deposits_upper_bound?: string | null;
   total_liabilities_context: string | null;
   cash_unverified_split_context: string | null;
   total_income: string | null;

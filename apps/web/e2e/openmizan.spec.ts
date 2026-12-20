@@ -22,18 +22,25 @@ test("full bilingual EN/AR flows, manual price, DCF 5x5 matrix, prefs persistenc
   await page.getByRole("button", { name: "Show evidence & formula" }).first().click();
   await expect(page.getByText("primary_activity_permissible == true")).toBeVisible();
 
-  // Dated manual price preview calculates exact ratios (2.49% debt, 3.08% deposits lower bound)
+  // Verdict breakdown banner explains blocking checks transparently
+  await expect(page.getByTestId("verdict-breakdown")).toBeVisible();
+  await expect(page.getByTestId("verdict-breakdown")).toContainText("3/4/2");
+  await expect(page.getByTestId("verdict-breakdown")).toContainText("needs dated share price");
+
+  // Dated manual price preview calculates exact ratios (2.49% debt, 3.08% lower bound, 4.19% upper bound)
   await page.getByTestId("manual-price-input").fill("225.00");
   await page.getByTestId("apply-price-btn").click();
   await expect(page.getByTestId("preview-metrics")).toContainText("2.49%");
   await expect(page.getByTestId("preview-metrics")).toContainText("3.08%");
+  await expect(page.getByTestId("preview-metrics")).toContainText("4.19%");
 
-  // Switch to Arabic RTL and confirm verdict stays unchanged
+  // Switch to Arabic RTL and confirm verdict & breakdown stay consistent
   const verdictBefore = await page
     .locator('[data-testid="verdict-badge"]')
     .getAttribute("data-status");
   await page.getByTestId("lang-switch").click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByTestId("verdict-breakdown")).toContainText("تفصيل النتيجة الإجمالية");
   await expect(page.locator('[data-testid="verdict-badge"]')).toHaveAttribute(
     "data-status",
     verdictBefore ?? "PENDING_REVIEW",
@@ -83,7 +90,8 @@ test("full bilingual EN/AR flows, manual price, DCF 5x5 matrix, prefs persistenc
   await expect(page.getByRole("button", { name: /JPM/ })).toBeVisible();
   await page.getByRole("button", { name: /JPM/ }).click();
   await expect(page.locator('[data-testid="verdict-badge"]')).toHaveAttribute("data-status", "FAIL");
-  await expect(page.getByText(/15\.36%/)).toBeVisible();
+  await expect(page.getByTestId("verdict-breakdown")).toContainText("15.36%");
+  await expect(page.getByText(/15\.36%/).nth(1)).toBeVisible();
 
   // Vanguard ETF residual card (reset MIC filter from XNYS back to ALL)
   await page.getByTestId("nav-market").click();

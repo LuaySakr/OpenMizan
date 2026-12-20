@@ -92,10 +92,35 @@ export function ReportView({
   const deps = preview?.interest_bearing_deposits_lower_bound
     ? Number(preview.interest_bearing_deposits_lower_bound)
     : null;
+  const depUpper = preview?.interest_bearing_deposits_upper_bound
+    ? Number(preview.interest_bearing_deposits_upper_bound)
+    : null;
   const mcap = appliedPrice !== null && shares !== null && shares > 0 ? appliedPrice * shares : null;
   const debtPct = mcap && debt !== null ? ((debt / mcap) * 100).toFixed(2) : null;
   const depPct = mcap && deps !== null ? ((deps / mcap) * 100).toFixed(2) : null;
+  const depUpperPct = mcap && depUpper !== null ? ((depUpper / mcap) * 100).toFixed(2) : null;
   const symbol = report.identity.symbols[0]?.symbol ?? report.identity.cik ?? "";
+
+  const mandatoryChecks = report.checks.filter(
+    (c) => c.mandatory && c.status !== "NOT_APPLICABLE",
+  );
+  const passedChecks = mandatoryChecks.filter((c) => c.status === "PASS");
+  const failedChecks = mandatoryChecks.filter((c) => c.status === "FAIL");
+  const blockingChecks = mandatoryChecks.filter(
+    (c) => c.status !== "PASS" && c.status !== "FAIL",
+  );
+  const blockerHint = (check: (typeof mandatoryChecks)[number]): string => {
+    if (check.status === "STALE") {
+      return t(lang, "breakdownStale");
+    }
+    if (check.status === "UNSUPPORTED") {
+      return t(lang, "breakdownUnsupported");
+    }
+    if (check.unresolved_facts.includes("market_cap")) {
+      return t(lang, "breakdownNeedsPrice");
+    }
+    return t(lang, "breakdownNeedsReview");
+  };
 
   const originText =
     report.data_origin === "LIVE_SEC_EDGAR_FETCH"
@@ -245,6 +270,61 @@ export function ReportView({
           {report.coverage.price_dependent_checks_resolved ? t(lang, "yes") : t(lang, "no")}
         </div>
 
+        <div className="breakdown-box" data-testid="verdict-breakdown">
+          <h3>{t(lang, "breakdownHeading")}</h3>
+          {mandatoryChecks.length > 0 && blockingChecks.length === 0 && failedChecks.length === 0 ? (
+            <p className="small">{t(lang, "breakdownAllPassed")}</p>
+          ) : (
+            <ul className="breakdown-list small">
+              {passedChecks.length > 0 ? (
+                <li>
+                  <strong>{t(lang, "breakdownPassed")}:</strong>{" "}
+                  {passedChecks.map((c, idx) => (
+                    <span key={c.check_id}>
+                      {idx > 0 ? ", " : ""}
+                      <Bdi>{c.clause_id}</Bdi>
+                      {c.display_result ? (
+                        <>
+                          {" "}
+                          (<Bdi>{c.display_result}</Bdi>)
+                        </>
+                      ) : null}
+                    </span>
+                  ))}
+                </li>
+              ) : null}
+              {failedChecks.length > 0 ? (
+                <li className="breakdown-fail">
+                  <strong>{t(lang, "breakdownFailed")}:</strong>{" "}
+                  {failedChecks.map((c, idx) => (
+                    <span key={c.check_id}>
+                      {idx > 0 ? ", " : ""}
+                      <Bdi>{c.clause_id}</Bdi>
+                      {c.display_result ? (
+                        <>
+                          {" "}
+                          (<Bdi>{c.display_result}</Bdi>)
+                        </>
+                      ) : null}
+                    </span>
+                  ))}
+                </li>
+              ) : null}
+              {blockingChecks.length > 0 ? (
+                <li>
+                  <strong>{t(lang, "breakdownPending")}:</strong>{" "}
+                  {blockingChecks.map((c, idx) => (
+                    <span key={c.check_id}>
+                      {idx > 0 ? " · " : ""}
+                      <Bdi>{c.clause_id}</Bdi> ({blockerHint(c)})
+                    </span>
+                  ))}
+                </li>
+              ) : null}
+            </ul>
+          )}
+        </div>
+
         <div className="manual-price-box">
           <h3>{t(lang, "manualPriceTitle")}</h3>
           <p className="warning-text">{t(lang, "manualPriceWarning")}</p>
@@ -301,6 +381,12 @@ export function ReportView({
               {depPct !== null ? (
                 <p>
                   {t(lang, "computedDepositLowerBound")}: <Bdi>{depPct}%</Bdi> (
+                  <Bdi>{priceDate}</Bdi>)
+                </p>
+              ) : null}
+              {depUpperPct !== null ? (
+                <p>
+                  {t(lang, "computedDepositUpperBound")}: <Bdi>{depUpperPct}%</Bdi> (
                   <Bdi>{priceDate}</Bdi>)
                 </p>
               ) : null}

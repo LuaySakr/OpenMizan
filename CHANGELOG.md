@@ -3,6 +3,17 @@
 All notable changes to OpenMizan are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-20
+
+### Fixed
+- `T19`: Selected freshest `period_end` across mapped XBRL concepts (`_select_freshest_priority`), preventing retired concepts (e.g., NVDA FY2022 `RevenueFromContractWithCustomerExcludingAssessedTax`) from beating active FY2026 `Revenues` and causing false `STALE` checks; skipped non-positive `InterestIncomeExpenseNet` when emitting `prohibited_income`; added `InvestmentIncomeNet`, `InvestmentIncomeInterestAndDividend`, `InterestAndDividendIncomeSecurities`, `InventoryNet`, `Goodwill`, `IntangibleAssetsNetExcludingGoodwill`, and expanded locator-only SIC cues.
+- `T19`: Added conservative `interest_bearing_deposits_upper_bound` without double-counting `CashCashEquivalentsAndShortTermInvestments`, allowing Clause `3/4/3` to `PASS` (`within_threshold_upper_bound`) when 100% cash + securities stays within 30% (keeping `INSUFFICIENT_DATA` transparently if above 30%).
+- `T19`: Emitted unverified Clause `3/19` balance-sheet context cue (`tangible_asset_tradability_verified`), wired `load_corrections_dir` (`OPENMIZAN_CORRECTIONS_DIR`) through `evaluate_sec_snapshot`, `LiveSecLookupService`, and `generate_demo_bundle.py`, and allowed audited peer-reviewed `EvidenceCorrection` records (`is_verified`, `correction_id`, `correction_reviewer`) to resolve `PARTIAL` mandatory checks and unlock `VerdictStatus.PASS` + Clause `3/4/6` purification.
+- `T19`: Exempted gitignored `data/snapshots/` cache in `scripts/check_no_ai.py` to avoid false positives from public SEC company names.
+
+### Added
+- `T20`: Bilingual Verdict Breakdown banner (`verdict-breakdown`) and Clause `3/4/3` conservative upper-bound ratio preview in `ReportView`, expanded Playwright E2E/axe assertions, refreshed demo & Lambda bundles, 6-stock live re-validation (`AAPL`, `MSFT`, `NVDA`, `JNJ`, `COST`, `JPM`) + audited-`PASS` proof, and `v0.2.1` release.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

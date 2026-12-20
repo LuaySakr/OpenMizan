@@ -22,8 +22,8 @@ Machine-readable source of truth: [`BACKLOG.json`](BACKLOG.json). Issues are mir
 | T16 | Full-Stack Bilingual Web UI (Live Stock Search/Lookup, URL Routing, DCF Matrix & Expanded E2E) | T15 | medium | standard | Antigravity Plan+Execute native routing | done | #31 | #35 |
 | T17 | Real AWS CDK Lambda Packaging, Full /v1/* API Gateway Routes & OIDC Deploy Wiring | T15 | high | reasoning | Antigravity Plan+Execute native routing | done | #32 | #36 |
 | T18 | Live Multi-Stock Verification (MSFT/NVDA), Live-Source Workflow Check & v0.2.0 Release | T16, T17 | low | standard | Antigravity Plan+Execute native routing | done | #33 | #37 |
-| T19 | Fix XBRL Freshest-Period Selection, Clause 3/4/3 Upper-Bound Proof, 3/19 Context, SIC Cues & Audited Corrections Wiring | T18 | high | reasoning | Antigravity Plan+Execute native routing | in_progress | #38 | — |
-| T20 | Bilingual Check Breakdown UI, AAPL/MSFT/NVDA/JNJ/COST/JPM Live Re-Validation & v0.2.1 Release | T19 | low | standard | Antigravity Plan+Execute native routing | pending | #39 | — |
+| T19 | Fix XBRL Freshest-Period Selection, Clause 3/4/3 Upper-Bound Proof, 3/19 Context, SIC Cues & Audited Corrections Wiring | T18 | high | reasoning | Antigravity Plan+Execute native routing | done | #38 | #40 |
+| T20 | Bilingual Check Breakdown UI, AAPL/MSFT/NVDA/JNJ/COST/JPM Live Re-Validation & v0.2.1 Release | T19 | low | standard | Antigravity Plan+Execute native routing | done | #39 | #41 |
 
 ## Model Routing Note
 

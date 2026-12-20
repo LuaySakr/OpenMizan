@@ -200,3 +200,157 @@ def test_rights_gated_market_data_adapter_blocks_unlicensed_fetch() -> None:
     adapter = RightsGatedMarketDataAdapter("ExamplePaidVendor", redistribution_license_verified=False)
     with pytest.raises(PermissionError, match="redistribution license not verified"):
         adapter.get_price("us-eq:0000320193:AAPL", date(2026, 12, 19))
+
+
+def test_freshest_period_beats_retired_higher_priority_concept_and_skips_negative_interest_expense() -> None:
+    sub = {
+        "cik": "0001045810",
+        "name": "Freshness Test Corp",
+        "tickers": ["FRSH"],
+        "exchanges": ["NASDAQ"],
+        "sic": "3674",
+        "filings": {
+            "recent": {
+                "accessionNumber": ["0001045810-26-000001"],
+                "primaryDocument": ["frsh-10k.htm"],
+                "form": ["10-K"],
+                "filingDate": ["2026-02-25"],
+            }
+        },
+    }
+    cf = {
+        "cik": 1045810,
+        "entityName": "Freshness Test Corp",
+        "facts": {
+            "us-gaap": {
+                # Higher-priority concept retired in FY2022
+                "RevenueFromContractWithCustomerExcludingAssessedTax": {
+                    "units": {
+                        "USD": [
+                            {
+                                "start": "2021-01-25",
+                                "end": "2022-01-30",
+                                "filed": "2022-03-18",
+                                "accn": "0001045810-22-000001",
+                                "form": "10-K",
+                                "val": 26_914_000_000,
+                            }
+                        ]
+                    }
+                },
+                # Lower-priority concept active in FY2026
+                "Revenues": {
+                    "units": {
+                        "USD": [
+                            {
+                                "start": "2025-01-27",
+                                "end": "2026-01-25",
+                                "filed": "2026-02-25",
+                                "accn": "0001045810-26-000001",
+                                "form": "10-K",
+                                "val": 215_938_000_000,
+                            }
+                        ]
+                    }
+                },
+                # Negative net interest expense must NEVER emit prohibited_income <= 0
+                "InterestIncomeExpenseNet": {
+                    "units": {
+                        "USD": [
+                            {
+                                "start": "2025-01-27",
+                                "end": "2026-01-25",
+                                "filed": "2026-02-25",
+                                "accn": "0001045810-26-000001",
+                                "form": "10-K",
+                                "val": -500_000_000,
+                            }
+                        ]
+                    }
+                },
+                # Combined cash + ST investments must not double-count current marketable securities
+                "CashCashEquivalentsAndShortTermInvestments": {
+                    "units": {
+                        "USD": [
+                            {
+                                "end": "2026-01-25",
+                                "filed": "2026-02-25",
+                                "accn": "0001045810-26-000001",
+                                "form": "10-K",
+                                "val": 40_000_000_000,
+                            }
+                        ]
+                    }
+                },
+                "MarketableSecuritiesCurrent": {
+                    "units": {
+                        "USD": [
+                            {
+                                "end": "2026-01-25",
+                                "filed": "2026-02-25",
+                                "accn": "0001045810-26-000001",
+                                "form": "10-K",
+                                "val": 30_000_000_000,
+                            }
+                        ]
+                    }
+                },
+                "MarketableSecuritiesNoncurrent": {
+                    "units": {
+                        "USD": [
+                            {
+                                "end": "2026-01-25",
+                                "filed": "2026-02-25",
+                                "accn": "0001045810-26-000001",
+                                "form": "10-K",
+                                "val": 5_000_000_000,
+                            }
+                        ]
+                    }
+                },
+                "Assets": {
+                    "units": {
+                        "USD": [
+                            {
+                                "end": "2026-01-25",
+                                "filed": "2026-02-25",
+                                "accn": "0001045810-26-000001",
+                                "form": "10-K",
+                                "val": 100_000_000_000,
+                            }
+                        ]
+                    }
+                },
+                "AccountsReceivableNetCurrent": {
+                    "units": {
+                        "USD": [
+                            {
+                                "end": "2026-01-25",
+                                "filed": "2026-02-25",
+                                "accn": "0001045810-26-000001",
+                                "form": "10-K",
+                                "val": 20_000_000_000,
+                            }
+                        ]
+                    }
+                },
+            }
+        },
+    }
+    facts = extract_facts_from_companyfacts(sub, cf, "c" * 64, datetime(2026, 6, 1, tzinfo=UTC))
+    by_key = {f.fact_key: f for f in facts}
+    assert by_key["total_income"].value == Decimal("215938000000")
+    assert by_key["total_income"].locator.xbrl_concept == "us-gaap:Revenues"
+    assert by_key["interest_income"].value == Decimal("-500000000")
+    assert "prohibited_income" not in by_key
+    # 40B combined + 5B noncurrent = 45B (30B current NOT double-counted!)
+    assert by_key["interest_bearing_deposits_upper_bound"].value == Decimal("45000000000")
+    assert by_key["interest_bearing_deposits_upper_bound"].is_verified is True
+    # Clause 3/19 context: monetary = 40B + 5B + 20B = 65B, non-monetary = 35B (35% >= 30%), still unverified
+    trad = by_key["tangible_asset_tradability_verified"]
+    assert trad.value is True
+    assert trad.is_verified is False
+    assert "35.00%" in (trad.original_value or "")
+    # SIC 3674 semiconductor cue emitted as unverified
+    assert by_key["primary_activity_permissible"].value is True
+    assert by_key["primary_activity_permissible"].is_verified is False

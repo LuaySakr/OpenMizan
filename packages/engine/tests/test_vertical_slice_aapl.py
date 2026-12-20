@@ -78,7 +78,15 @@ def test_aapl_real_snapshot_with_manual_price_and_reproducibility() -> None:
     assert mcap_link.source_is_live is False
     assert mcap_link.locator.document_url == "local://manual-price-input"
 
-    # Marketable securities remain an unverified partial lower bound (bank cash split unverified)
+    # Conservative 100%-cash+securities upper bound is well under 30% -> PASS via upper-bound proof
     dep_check = by_id["ss21_3_4_3_interest_bearing_deposits"]
-    assert dep_check.status == CheckStatus.INSUFFICIENT_DATA
-    assert dep_check.reason_codes == ("unverified_partial_numerator",)
+    assert dep_check.status == CheckStatus.PASS
+    assert dep_check.reason_codes == ("within_threshold_upper_bound",)
+    assert dep_check.display_result == "4.19%"
+    assert any(ev.fact_key == "interest_bearing_deposits_upper_bound" for ev in dep_check.evidence_links)
+
+    # Clause 3/19 surfaces real balance-sheet context while remaining PENDING_REVIEW until verified
+    trad_check = by_id["ss21_3_19_tradability_assets"]
+    assert trad_check.status == CheckStatus.PENDING_REVIEW
+    assert len(trad_check.evidence_links) == 1
+    assert trad_check.evidence_links[0].fact_key == "tangible_asset_tradability_verified"

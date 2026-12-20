@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from openmizan.adapters.corrections import EvidenceCorrection, apply_corrections_to_facts
 from openmizan.adapters.market_data import build_market_cap_fact
 from openmizan.adapters.sec_edgar import extract_facts_from_companyfacts, parse_submissions_identity
 from openmizan.fundamentals import compute_fundamentals
@@ -30,6 +31,7 @@ def evaluate_sec_snapshot(
     *,
     manual_price: Decimal | None = None,
     manual_price_date: date | None = None,
+    corrections: list[EvidenceCorrection] | None = None,
     data_origin: str = "REAL_SEC_EDGAR_SNAPSHOT",
     is_live: bool = False,
 ) -> tuple[EvaluationReport, list[Fact]]:
@@ -42,6 +44,8 @@ def evaluate_sec_snapshot(
         effective_time=effective_time,
         is_live=is_live,
     )
+    if corrections:
+        facts = apply_corrections_to_facts(facts, corrections, identity.instrument_id, effective_time)
 
     if manual_price is not None:
         pdate = manual_price_date or effective_time.date()
@@ -104,6 +108,7 @@ def build_enriched_report_payload(
     shares_fact = next((f for f in facts if f.fact_key == "total_shares_outstanding"), None)
     debt_fact = next((f for f in facts if f.fact_key == "interest_bearing_debt"), None)
     dep_fact = next((f for f in facts if f.fact_key == "interest_bearing_deposits"), None)
+    dep_ub_fact = next((f for f in facts if f.fact_key == "interest_bearing_deposits_upper_bound"), None)
     liab_fact = next((f for f in facts if f.fact_key == "total_liabilities"), None)
     cash_fact = next((f for f in facts if f.fact_key == "cash_and_equivalents_unverified_split"), None)
     rev_fact = next((f for f in facts if f.fact_key == "total_income"), None)
@@ -140,6 +145,7 @@ def build_enriched_report_payload(
         "total_shares_outstanding": str(shares_fact.value) if shares_fact else None,
         "interest_bearing_debt": str(debt_fact.value) if debt_fact else None,
         "interest_bearing_deposits_lower_bound": str(dep_fact.value) if dep_fact else None,
+        "interest_bearing_deposits_upper_bound": str(dep_ub_fact.value) if dep_ub_fact else None,
         "total_liabilities_context": str(liab_fact.value) if liab_fact else None,
         "cash_unverified_split_context": str(cash_fact.value) if cash_fact else None,
         "total_income": str(rev_fact.value) if rev_fact else None,

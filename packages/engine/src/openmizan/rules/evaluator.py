@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from openmizan.models.evidence import Fact
@@ -61,16 +61,29 @@ def _select_latest_eligible_fact(
     candidates = [f for f in facts if f.fact_key == fact_key and f.filed_date <= cutoff]
     if not candidates:
         return None
-    candidates.sort(
-        key=lambda f: (
-            f.period_end,
-            f.filed_date,
-            f.known_at,
-            f.locator.accession or "",
-            f.snapshot_sha256,
-        )
-    )
-    return candidates[-1]
+
+    def _sort_key(f: Fact) -> tuple[date, date, datetime, str, str]:
+        return (f.period_end, f.filed_date, f.known_at, f.locator.accession or "", f.snapshot_sha256)
+
+    candidates.sort(key=_sort_key)
+    latest_overall = candidates[-1]
+    if latest_overall.is_verified:
+        return latest_overall
+
+    # An audited peer-reviewed correction reviewed on or after a later unverified cue (e.g. 8-K SIC cue)
+    # takes precedence, while a newer unverified filing AFTER the correction review remains visible.
+    audited = [
+        f
+        for f in candidates
+        if f.is_verified
+        and f.correction_id is not None
+        and f.correction_reviewer is not None
+        and f.filed_date >= latest_overall.filed_date
+    ]
+    if audited:
+        audited.sort(key=_sort_key)
+        return audited[-1]
+    return latest_overall
 
 
 def _make_evidence_link(fact: Fact) -> CheckEvidenceLink:
@@ -114,6 +127,7 @@ def _evaluate_ratio_check(
     assert check.numerator_fact is not None and check.denominator_fact is not None
     num_fact = facts_by_key.get(check.numerator_fact)
     den_fact = facts_by_key.get(check.denominator_fact)
+    upper_fact = facts_by_key.get(f"{check.numerator_fact}_upper_bound")
     evidence = tuple(_make_evidence_link(f) for f in (num_fact, den_fact) if f is not None)
     threshold_dec = _to_decimal(check.threshold) if not isinstance(check.threshold, tuple) else None
     threshold_display = _fmt_ratio_pct(threshold_dec) if threshold_dec is not None else None
@@ -140,6 +154,147 @@ def _evaluate_ratio_check(
             if isinstance(den_fact.value, Decimal)
             else str(den_fact.value)
         )
+
+    def _upper_bound_check(
+        uf: Fact,
+        df: Fact,
+        dv: Decimal,
+        thr: Decimal,
+    ) -> tuple[bool, Decimal, str] | None:
+        if not uf.is_verified:
+            return None
+        uv = _to_decimal(uf.value)
+        if uv is None or dv <= Decimal("0"):
+            return None
+        if uf.currency and df.currency and uf.currency.upper() != df.currency.upper():
+            return None
+        if _is_stale(uf, effective_time, check.stale_after_days) or _is_stale(
+            df, effective_time, check.stale_after_days
+        ):
+            return None
+        if check.operator == SafeOperator.RATIO_LTE:
+            return uv <= (thr * dv), uv, "<="
+        if check.operator == SafeOperator.RATIO_LT:
+            return uv < (thr * dv), uv, "<"
+        return None
+
+    # If observable numerator is absent but a conservative verified upper bound exists
+    # (e.g. 100% cash+securities), prove PASS when upper_bound is within cap; else stay INSUFFICIENT_DATA.
+    if (
+        num_fact is None
+        and den_fact is not None
+        and den_fact.value is not None
+        and upper_fact is not None
+        and threshold_dec is not None
+    ):
+        den_val_u = _to_decimal(den_fact.value)
+        ub_eval = (
+            _upper_bound_check(upper_fact, den_fact, den_val_u, threshold_dec)
+            if den_val_u is not None
+            else None
+        )
+        if ub_eval is not None and den_val_u is not None:
+            ub_passed, ub_val, op_sym = ub_eval
+            ub_ratio = ub_val / den_val_u
+            ub_pct = _fmt_ratio_pct(ub_ratio)
+            ub_inputs = {
+                **inputs,
+                upper_fact.fact_key: f"{_fmt_exact(ub_val)} {upper_fact.currency or ''}".strip(),
+            }
+            ub_evidence = (*evidence, _make_evidence_link(upper_fact))
+            if ub_passed:
+                status = (
+                    CheckStatus.PASS
+                    if check.implementation_status == ImplementationStatus.IMPLEMENTED
+                    else CheckStatus.PENDING_REVIEW
+                )
+                reasons_ub: tuple[str, ...] = (
+                    ("within_threshold_upper_bound",)
+                    if status == CheckStatus.PASS
+                    else ("partial_implementation",)
+                )
+                rationale_ub = (
+                    BilingualText(
+                        en=(
+                            f"Passed via conservative upper bound ({ub_pct} <= {threshold_display}): "
+                            "even assuming 100% of cash and marketable securities are interest-bearing, "
+                            "the ratio stays within the cap. Exact note breakdown remains unverified."
+                        ),
+                        ar=(
+                            f"مجتاز وفق الحد الأعلى المتحفظ ({ub_pct} <= {threshold_display}): "
+                            "حتى مع افتراض أن 100% من النقد والأوراق المالية القابلة للتداول بفائدة، "
+                            "تبقى النسبة ضمن السقف المسموح. التفصيل الدقيق من الإيضاحات غير موثق بعد."
+                        ),
+                    )
+                    if status == CheckStatus.PASS
+                    else check.unknown_template
+                )
+                return CheckExplanation(
+                    check_id=check.check_id,
+                    clause_id=check.clause_id,
+                    title=check.title,
+                    status=status,
+                    mandatory=check.mandatory,
+                    implementation_status=check.implementation_status,
+                    plain_rationale=rationale_ub,
+                    actual_inputs=ub_inputs,
+                    symbolic_formula=check.symbolic_formula,
+                    substituted_formula=(
+                        f"upper_bound({upper_fact.fact_key}={_fmt_exact(ub_val)}) / "
+                        f"{_fmt_exact(den_val_u)} = {_fmt_exact(ub_ratio)} "
+                        f"{op_sym} {_fmt_exact(threshold_dec)}"
+                    ),
+                    raw_result=ub_ratio,
+                    display_result=ub_pct,
+                    operator=check.operator,
+                    threshold_display=threshold_display,
+                    standard_name=ruleset.standard_name,
+                    clause_url=check.source_url,
+                    evidence_links=ub_evidence,
+                    effective_time=effective_time,
+                    data_as_of=min(upper_fact.period_end, den_fact.period_end),
+                    assumptions=assumptions,
+                    unresolved_facts=(),
+                    reason_codes=reasons_ub,
+                )
+            return CheckExplanation(
+                check_id=check.check_id,
+                clause_id=check.clause_id,
+                title=check.title,
+                status=CheckStatus.INSUFFICIENT_DATA,
+                mandatory=check.mandatory,
+                implementation_status=check.implementation_status,
+                plain_rationale=BilingualText(
+                    en=(
+                        f"Exact cash deposit split is unverified; conservative 100%-cash upper bound "
+                        f"is {ub_pct}, which exceeds {threshold_display}. Cannot prove PASS or FAIL "
+                        "without filing-note verification."
+                    ),
+                    ar=(
+                        f"تفصيل الودائع النقدية غير موثق؛ الحد الأعلى المتحفظ (100% نقد) يبلغ "
+                        f"{ub_pct} متجاوزاً {threshold_display}. لا يمكن إثبات الاجتياز أو الإخفاق "
+                        "دون التحقق من إيضاحات القوائم المالية."
+                    ),
+                ),
+                actual_inputs=ub_inputs,
+                symbolic_formula=check.symbolic_formula,
+                substituted_formula=(
+                    f"upper_bound({upper_fact.fact_key}={_fmt_exact(ub_val)}) / "
+                    f"{_fmt_exact(den_val_u)} = {_fmt_exact(ub_ratio)} > {_fmt_exact(threshold_dec)}"
+                ),
+                raw_result=ub_ratio,
+                display_result=ub_pct,
+                operator=check.operator,
+                threshold_display=threshold_display,
+                standard_name=ruleset.standard_name,
+                clause_url=check.source_url,
+                evidence_links=ub_evidence,
+                effective_time=effective_time,
+                data_as_of=min(upper_fact.period_end, den_fact.period_end),
+                assumptions=assumptions,
+                unresolved_facts=(check.numerator_fact,),
+                reason_codes=("unverified_partial_numerator",),
+            )
 
     if unresolved or num_fact is None or den_fact is None or threshold_dec is None:
         return CheckExplanation(
@@ -267,6 +422,13 @@ def _evaluate_ratio_check(
         raise ValueError(f"Unsupported ratio operator: {check.operator}")
 
     raw_ratio = num_val / den_val
+    data_as_of_date = min(num_fact.period_end, den_fact.period_end)
+    substituted = (
+        f"{_fmt_exact(num_val)} / {_fmt_exact(den_val)} = "
+        f"{_fmt_exact(raw_ratio)} {op_symbol} {_fmt_exact(threshold_dec)}"
+    )
+    display_result = _fmt_ratio_pct(raw_ratio)
+    result_ratio = raw_ratio
     stale = _is_stale(num_fact, effective_time, check.stale_after_days) or _is_stale(
         den_fact, effective_time, check.stale_after_days
     )
@@ -279,9 +441,66 @@ def _evaluate_ratio_check(
         rationale = check.fail_template
         reasons = ("lower_bound_threshold_exceeded",) if not num_fact.is_verified else ("threshold_exceeded",)
     elif not num_fact.is_verified:
-        status = CheckStatus.INSUFFICIENT_DATA
-        rationale = check.unknown_template
-        reasons = ("unverified_partial_numerator",)
+        ub_eval = (
+            _upper_bound_check(upper_fact, den_fact, den_val, threshold_dec)
+            if upper_fact is not None
+            else None
+        )
+        if upper_fact is not None and ub_eval is not None:
+            ub_passed, ub_val, ub_op = ub_eval
+            ub_ratio = ub_val / den_val
+            ub_pct = _fmt_ratio_pct(ub_ratio)
+            inputs[upper_fact.fact_key] = f"{_fmt_exact(ub_val)} {upper_fact.currency or ''}".strip()
+            evidence = (*evidence, _make_evidence_link(upper_fact))
+            if ub_passed:
+                status = CheckStatus.PASS
+                result_ratio = ub_ratio
+                display_result = ub_pct
+                data_as_of_date = min(data_as_of_date, upper_fact.period_end)
+                reasons = ("within_threshold_upper_bound",)
+                substituted = (
+                    f"lower_bound({_fmt_exact(num_val)}) / {_fmt_exact(den_val)} <= "
+                    f"upper_bound({_fmt_exact(ub_val)}) / {_fmt_exact(den_val)} = "
+                    f"{_fmt_exact(ub_ratio)} {ub_op} {_fmt_exact(threshold_dec)}"
+                )
+                rationale = BilingualText(
+                    en=(
+                        f"Passed via conservative upper bound ({ub_pct} <= {threshold_display}): "
+                        f"observable lower bound is {_fmt_ratio_pct(raw_ratio)}, and even assuming "
+                        "100% of cash and marketable securities are interest-bearing, the ratio stays "
+                        "within the cap. Exact note breakdown remains unverified."
+                    ),
+                    ar=(
+                        f"مجتاز وفق الحد الأعلى المتحفظ ({ub_pct} <= {threshold_display}): "
+                        f"الحد الأدنى الملاحَظ يبلغ {_fmt_ratio_pct(raw_ratio)}، وحتى مع افتراض أن "
+                        "100% من النقد والأوراق المالية بفائدة، تبقى النسبة ضمن السقف المسموح."
+                    ),
+                )
+            else:
+                status = CheckStatus.INSUFFICIENT_DATA
+                reasons = ("unverified_partial_numerator",)
+                substituted = (
+                    f"lower_bound({_fmt_exact(num_val)} / {_fmt_exact(den_val)} = "
+                    f"{_fmt_exact(raw_ratio)}), "
+                    f"upper_bound({_fmt_exact(ub_val)} / {_fmt_exact(den_val)} = "
+                    f"{_fmt_exact(ub_ratio)} > {_fmt_exact(threshold_dec)})"
+                )
+                rationale = BilingualText(
+                    en=(
+                        f"Observable lower bound is {_fmt_ratio_pct(raw_ratio)} (<= {threshold_display}), "
+                        f"but conservative 100%-cash upper bound is {ub_pct} (> {threshold_display}). "
+                        "Filing-note verification of cash deposit interest split is required."
+                    ),
+                    ar=(
+                        f"الحد الأدنى الملاحَظ يبلغ {_fmt_ratio_pct(raw_ratio)} (<= {threshold_display})، "
+                        f"لكن الحد الأعلى المتحفظ (100% نقد) يبلغ {ub_pct} (> {threshold_display}). "
+                        "يلزم التحقق من إيضاحات الودائع النقدية."
+                    ),
+                )
+        else:
+            status = CheckStatus.INSUFFICIENT_DATA
+            rationale = check.unknown_template
+            reasons = ("unverified_partial_numerator",)
     else:
         status = CheckStatus.PASS
         rationale = check.pass_template
@@ -292,10 +511,6 @@ def _evaluate_ratio_check(
         rationale = check.unknown_template
         reasons = ("partial_implementation",)
 
-    substituted = (
-        f"{_fmt_exact(num_val)} / {_fmt_exact(den_val)} = "
-        f"{_fmt_exact(raw_ratio)} {op_symbol} {_fmt_exact(threshold_dec)}"
-    )
     return CheckExplanation(
         check_id=check.check_id,
         clause_id=check.clause_id,
@@ -307,15 +522,15 @@ def _evaluate_ratio_check(
         actual_inputs=inputs,
         symbolic_formula=check.symbolic_formula,
         substituted_formula=substituted,
-        raw_result=raw_ratio,
-        display_result=_fmt_ratio_pct(raw_ratio),
+        raw_result=result_ratio,
+        display_result=display_result,
         operator=check.operator,
         threshold_display=threshold_display,
         standard_name=ruleset.standard_name,
         clause_url=check.source_url,
         evidence_links=evidence,
         effective_time=effective_time,
-        data_as_of=min(num_fact.period_end, den_fact.period_end),
+        data_as_of=data_as_of_date,
         assumptions=assumptions,
         unresolved_facts=(),
         reason_codes=reasons,
@@ -461,10 +676,17 @@ def _evaluate_scalar_check(
         else:
             raise ValueError(f"Unsupported operator: {op}")
 
-    if passed and check.implementation_status != ImplementationStatus.IMPLEMENTED:
+    audited_override = (
+        fact.is_verified and fact.correction_id is not None and fact.correction_reviewer is not None
+    )
+    if passed and check.implementation_status != ImplementationStatus.IMPLEMENTED and not audited_override:
         status = CheckStatus.PENDING_REVIEW
         rationale = check.unknown_template
         reasons: tuple[str, ...] = ("partial_implementation",)
+    elif passed and check.implementation_status != ImplementationStatus.IMPLEMENTED and audited_override:
+        status = CheckStatus.PASS
+        rationale = check.pass_template
+        reasons = ("verified_by_audited_correction",)
     elif passed:
         status = CheckStatus.PASS
         rationale = check.pass_template
@@ -577,8 +799,14 @@ def aggregate_verdict(checks: tuple[CheckExplanation, ...]) -> tuple[VerdictStat
             )
             return verdict_enum, reasons
 
-    # Guard against partial/unimplemented mandatory checks ever yielding PASS.
-    partial = [c.check_id for c in mandatory if c.implementation_status != ImplementationStatus.IMPLEMENTED]
+    # Guard against partial/unimplemented mandatory checks ever yielding PASS
+    # unless verified by an audited peer-reviewed PR correction.
+    partial = [
+        c.check_id
+        for c in mandatory
+        if c.implementation_status != ImplementationStatus.IMPLEMENTED
+        and not (c.status == CheckStatus.PASS and "verified_by_audited_correction" in c.reason_codes)
+    ]
     if partial:
         return VerdictStatus.PENDING_REVIEW, tuple(f"partial_impl:{cid}" for cid in partial)
 

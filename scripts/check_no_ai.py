@@ -56,8 +56,14 @@ PROHIBITED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
 )
 
-# Exact path fragments exempt from keyword scan (e.g., SEC filing fixture prose mentioning "transformers" hardware)
-EXEMPT_PATH_SUBSTRINGS = ("data/fixtures/", "package-lock.json", "pnpm-lock.yaml")
+# Exact path fragments exempt from keyword scan (e.g., SEC filing fixture prose mentioning "transformers" hardware
+# or cached public-domain SEC ticker directories containing company names)
+EXEMPT_PATH_SUBSTRINGS = (
+    "data/fixtures/",
+    "data/snapshots/",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+)
 
 
 def should_scan(path: Path) -> bool:

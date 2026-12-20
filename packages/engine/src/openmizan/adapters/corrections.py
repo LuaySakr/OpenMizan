@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -43,6 +44,21 @@ class EvidenceCorrection(BaseModel):
         if self.expires_at is not None and self.expires_at < self.effective_from:
             raise ValueError("expires_at cannot precede effective_from.")
         return self
+
+
+def load_corrections_dir(corrections_dir: Path) -> list[EvidenceCorrection]:
+    """Load validated PR-reviewed correction JSON files directly inside `corrections_dir`.
+
+    Ignores `schema.json` and subdirectories (such as `examples/`).
+    """
+    if not corrections_dir.exists() or not corrections_dir.is_dir():
+        return []
+    loaded: list[EvidenceCorrection] = []
+    for path in sorted(corrections_dir.glob("*.json")):
+        if path.name == "schema.json" or not path.is_file():
+            continue
+        loaded.append(EvidenceCorrection.model_validate_json(path.read_text(encoding="utf-8")))
+    return loaded
 
 
 def resolve_active_corrections(

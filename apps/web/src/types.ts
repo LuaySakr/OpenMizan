@@ -158,10 +158,11 @@ export interface EvaluationReport {
 }
 
 export interface IndexItem {
-  slug: string;
+  slug: string | null;
   instrument_id: string;
-  permanent_report_id: string;
-  permanent_url_path: string;
+  cik?: string;
+  permanent_report_id?: string;
+  permanent_url_path?: string;
   symbol: string;
   name_en: string;
   name_ar?: string | null;
@@ -169,16 +170,43 @@ export interface IndexItem {
   exchange_name: string;
   is_otc: boolean;
   instrument_family: string;
-  verdict: string;
+  verdict: string | null;
   data_origin: string;
-  effective_time: string;
-  price_dependent_checks_resolved: boolean;
-  verified_mandatory_checks: number;
-  total_mandatory_checks: number;
+  availability?: "PUBLISHED" | "ON_DEMAND_SEC";
+  effective_time?: string;
+  price_dependent_checks_resolved?: boolean;
+  verified_mandatory_checks?: number;
+  total_mandatory_checks?: number;
 }
 
 export interface DemoIndex {
   schema_version: string;
   generated_at: string;
   items: IndexItem[];
+}
+
+export interface DcfSensitivityCell {
+  wacc: string;
+  terminal_growth: string;
+  value_per_share: string | null;
+  invalid_reason?: string | null;
+}
+
+export interface DcfComputationResponse {
+  scenario_name: string;
+  currency: string;
+  enterprise_value: string;
+  equity_value: string;
+  diluted_shares: string;
+  value_per_share: string;
+  sensitivity_matrix: DcfSensitivityCell[];
+  conditional_band: string;
+}
+
+export interface CoverageFamilyEntry {
+  family: string;
+  evaluator_status: string;
+  authoritative_standard: string;
+  summary: BilingualText;
+  missing_evidence_or_methodology?: BilingualText | null;
 }

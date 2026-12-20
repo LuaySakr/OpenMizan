@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { EvaluationReport, Lang } from "../types";
+import type { DcfComputationResponse, EvaluationReport, Lang } from "../types";
 import { t } from "../i18n/messages";
+import { computeDcfApi, evaluateManualPriceApi } from "../lib/api";
 import {
   evaluatePersonalFit,
   loadLocalPreferences,
@@ -15,6 +16,8 @@ import { StatusBadge } from "./StatusBadge";
 interface ReportViewProps {
   lang: Lang;
   report: EvaluationReport;
+  apiAvailable?: boolean;
+  onReportUpdated?: (next: EvaluationReport) => void;
   onBack: () => void;
 }
 
@@ -28,14 +31,40 @@ function downloadJson(filename: string, data: unknown) {
   URL.revokeObjectURL(url);
 }
 
-export function ReportView({ lang, report, onBack }: ReportViewProps) {
+function metricNumber(report: EvaluationReport, key: string): string {
+  const found = report.fundamentals?.metrics.find((m) => m.metric_key === key);
+  if (found && found.value !== null && Number.isFinite(Number(found.value))) {
+    return found.value;
+  }
+  return "";
+}
+
+export function ReportView({
+  lang,
+  report,
+  apiAvailable = false,
+  onReportUpdated,
+  onBack,
+}: ReportViewProps) {
   const [manualPrice, setManualPrice] = useState("");
   const [priceDate, setPriceDate] = useState("2026-12-18");
   const [appliedPrice, setAppliedPrice] = useState<number | null>(null);
+  const [priceBusy, setPriceBusy] = useState(false);
+  const [priceError, setPriceError] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<PersonalPreferences>(() => loadLocalPreferences());
+
   const [dcfWacc, setDcfWacc] = useState("0.10");
   const [dcfTg, setDcfTg] = useState("0.025");
   const [dcfGrowth, setDcfGrowth] = useState("0.05");
+  const [dcfBaseFcff, setDcfBaseFcff] = useState(() => {
+    const fcf = metricNumber(report, "free_cash_flow");
+    return fcf && Number(fcf) > 0 ? fcf : "";
+  });
+  const [dcfShares, setDcfShares] = useState(
+    () => report.local_preview_inputs?.total_shares_outstanding ?? "",
+  );
+  const [dcfResult, setDcfResult] = useState<DcfComputationResponse | null>(null);
+  const [dcfApiError, setDcfApiError] = useState<string | null>(null);
 
   const waccNum = Number(dcfWacc);
   const tgNum = Number(dcfTg);
@@ -68,6 +97,92 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
   const depPct = mcap && deps !== null ? ((deps / mcap) * 100).toFixed(2) : null;
   const symbol = report.identity.symbols[0]?.symbol ?? report.identity.cik ?? "";
 
+  const originText =
+    report.data_origin === "LIVE_SEC_EDGAR_FETCH"
+      ? t(lang, "originLiveFetch")
+      : report.data_origin === "REAL_SEC_EDGAR_SNAPSHOT"
+        ? t(lang, "originSnapshot")
+        : t(lang, "originFixture");
+
+  const handleApplyPrice = async () => {
+    const parsed = Number(manualPrice);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setAppliedPrice(null);
+      return;
+    }
+    setAppliedPrice(parsed);
+    setPriceError(null);
+    if (apiAvailable && onReportUpdated && (report.identity.cik || symbol)) {
+      setPriceBusy(true);
+      try {
+        const updated = await evaluateManualPriceApi(
+          report.identity.cik ?? symbol,
+          manualPrice,
+          priceDate,
+        );
+        onReportUpdated(updated);
+      } catch {
+        setPriceError(
+          lang === "ar"
+            ? "تم العرض محلياً فقط (تعذّر التحديث من الخادم)."
+            : "Displayed as local preview only (server recalculation unavailable).",
+        );
+      } finally {
+        setPriceBusy(false);
+      }
+    }
+  };
+
+  const handleComputeDcf = async () => {
+    setDcfApiError(null);
+    if (dcfInvalid) {
+      setDcfResult(null);
+      return;
+    }
+    const baseFcffNum = Number(dcfBaseFcff);
+    const sharesNum = Number(dcfShares);
+    if (!Number.isFinite(baseFcffNum) || baseFcffNum <= 0 || !Number.isFinite(sharesNum) || sharesNum <= 0) {
+      setDcfResult(null);
+      setDcfApiError(
+        lang === "ar"
+          ? "أدخل تدفقاً نقدياً حراً موجباً وعدد أسهم مخففة موجباً لحساب القيمة."
+          : "Enter positive base FCFF and diluted share count to compute the valuation range.",
+      );
+      return;
+    }
+    try {
+      const res = await computeDcfApi(
+        {
+          currency: report.identity.currency,
+          baseFcff: baseFcffNum,
+          growthRate: gNum,
+          wacc: waccNum,
+          terminalGrowth: tgNum,
+          dilutedShares: sharesNum,
+          totalDebt: Number(preview?.interest_bearing_debt ?? "0") || 0,
+          cash: Number(preview?.cash_unverified_split_context ?? "0") || 0,
+          datedPrice: appliedPrice,
+        },
+        apiAvailable,
+      );
+      setDcfResult(res);
+    } catch {
+      setDcfResult(null);
+      setDcfApiError(
+        lang === "ar"
+          ? "تعذّر حساب نموذج DCF بالمدخلات الحالية."
+          : "Could not compute DCF scenario with the supplied inputs.",
+      );
+    }
+  };
+
+  const uniqueWaccs = dcfResult
+    ? Array.from(new Set(dcfResult.sensitivity_matrix.map((c) => c.wacc)))
+    : [];
+  const uniqueTgs = dcfResult
+    ? Array.from(new Set(dcfResult.sensitivity_matrix.map((c) => c.terminal_growth)))
+    : [];
+
   return (
     <section className="report-page">
       <button type="button" className="btn-link" onClick={onBack}>
@@ -86,11 +201,15 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
             <p className="muted">
               <Bdi>{symbol}</Bdi> · <Bdi>{report.identity.mic}</Bdi> (
               {report.identity.exchange_name}) · <Bdi>{report.identity.instrument_family}</Bdi>
+              {report.identity.cik ? (
+                <>
+                  {" "}
+                  · CIK <Bdi>{report.identity.cik}</Bdi>
+                </>
+              ) : null}
             </p>
-            <p className="muted">
-              {report.data_origin === "REAL_SEC_EDGAR_SNAPSHOT"
-                ? t(lang, "originSnapshot")
-                : t(lang, "originFixture")}
+            <p className="muted" data-testid="report-origin">
+              {originText}
             </p>
             <p className="muted">
               {t(lang, "permanentUrl")}: <Bdi>{report.permanent_url_path}</Bdi>
@@ -138,22 +257,23 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
               onChange={(e) => setManualPrice(e.target.value)}
               placeholder={t(lang, "manualPricePlaceholder")}
               aria-label={t(lang, "manualPriceTitle")}
+              data-testid="manual-price-input"
             />
             <input
               type="date"
               value={priceDate}
               onChange={(e) => setPriceDate(e.target.value)}
               aria-label={t(lang, "manualPriceDate")}
+              data-testid="manual-price-date"
             />
             <button
               type="button"
               className="btn-primary"
-              onClick={() => {
-                const parsed = Number(manualPrice);
-                setAppliedPrice(Number.isFinite(parsed) && parsed > 0 ? parsed : null);
-              }}
+              disabled={priceBusy}
+              onClick={() => void handleApplyPrice()}
+              data-testid="apply-price-btn"
             >
-              {t(lang, "applyPrice")}
+              {priceBusy ? t(lang, "loading") : t(lang, "applyPrice")}
             </button>
             {appliedPrice !== null ? (
               <button
@@ -162,14 +282,16 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
                 onClick={() => {
                   setAppliedPrice(null);
                   setManualPrice("");
+                  setPriceError(null);
                 }}
               >
                 {t(lang, "clearPrice")}
               </button>
             ) : null}
           </div>
+          {priceError ? <p className="warning-text">{priceError}</p> : null}
           {appliedPrice !== null && mcap !== null ? (
-            <div className="preview-metrics">
+            <div className="preview-metrics" data-testid="preview-metrics">
               {debtPct !== null ? (
                 <p>
                   {t(lang, "computedDebtRatio")}: <Bdi>{debtPct}%</Bdi> (
@@ -298,10 +420,30 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
           <div className="manual-price-box">
             <h3>
               {lang === "ar"
-                ? "سيناريو DCF تفاعلي (للمعاينة فقط)"
+                ? "سيناريو DCF تفاعلي (افتراضات المستخدم فقط)"
                 : "Interactive FCFF DCF Check (User Assumptions Only)"}
             </h3>
             <div className="manual-price-controls">
+              <label className="small">
+                {lang === "ar" ? "التدفق النقدي الحر" : "Base FCFF"}{" "}
+                <input
+                  type="number"
+                  step="1"
+                  value={dcfBaseFcff}
+                  onChange={(e) => setDcfBaseFcff(e.target.value)}
+                  data-testid="dcf-fcff-input"
+                />
+              </label>
+              <label className="small">
+                {lang === "ar" ? "الأسهم المخففة" : "Diluted shares"}{" "}
+                <input
+                  type="number"
+                  step="1"
+                  value={dcfShares}
+                  onChange={(e) => setDcfShares(e.target.value)}
+                  data-testid="dcf-shares-input"
+                />
+              </label>
               <label className="small">
                 WACC{" "}
                 <input
@@ -331,6 +473,14 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
                   onChange={(e) => setDcfGrowth(e.target.value)}
                 />
               </label>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleComputeDcf()}
+                data-testid="dcf-compute-btn"
+              >
+                {t(lang, "dcfComputeBtn")}
+              </button>
             </div>
             {dcfInvalid ? (
               <p className="warning-text" role="alert" data-testid="dcf-error">
@@ -345,6 +495,67 @@ export function ReportView({ lang, report, onBack }: ReportViewProps) {
                   : `Valid spread (WACC - g = ${(waccNum - tgNum).toFixed(3)}, growth = ${(gNum * 100).toFixed(1)}%). Conditional only; no buy/sell signals.`}
               </p>
             )}
+            {dcfApiError ? (
+              <p className="warning-text" role="alert">
+                {dcfApiError}
+              </p>
+            ) : null}
+            {dcfResult ? (
+              <div className="dcf-results" data-testid="dcf-results">
+                <p className="small">
+                  <strong>{lang === "ar" ? "قيمة المنشأة" : "Enterprise Value"}:</strong>{" "}
+                  <Bdi>
+                    {Number(dcfResult.enterprise_value).toLocaleString()} {dcfResult.currency}
+                  </Bdi>{" "}
+                  · <strong>{lang === "ar" ? "قيمة حقوق الملكية" : "Equity Value"}:</strong>{" "}
+                  <Bdi>
+                    {Number(dcfResult.equity_value).toLocaleString()} {dcfResult.currency}
+                  </Bdi>{" "}
+                  · <strong>{lang === "ar" ? "القيمة الضمنية للسهم" : "Implied / Share"}:</strong>{" "}
+                  <Bdi>
+                    {Number(dcfResult.value_per_share).toFixed(2)} {dcfResult.currency}
+                  </Bdi>{" "}
+                  (<Bdi>{dcfResult.conditional_band}</Bdi>)
+                </p>
+                <div className="table-scroll">
+                  <table className="data-table" data-testid="dcf-sensitivity-table">
+                    <thead>
+                      <tr>
+                        <th>WACC \ g</th>
+                        {uniqueTgs.map((tg) => (
+                          <th key={tg}>
+                            <Bdi>{(Number(tg) * 100).toFixed(1)}%</Bdi>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {uniqueWaccs.map((w) => (
+                        <tr key={w}>
+                          <th>
+                            <Bdi>{(Number(w) * 100).toFixed(1)}%</Bdi>
+                          </th>
+                          {uniqueTgs.map((tg) => {
+                            const cell = dcfResult.sensitivity_matrix.find(
+                              (c) => c.wacc === w && c.terminal_growth === tg,
+                            );
+                            return (
+                              <td key={`${w}-${tg}`}>
+                                <Bdi>
+                                  {cell?.value_per_share !== null && cell?.value_per_share !== undefined
+                                    ? Number(cell.value_per_share).toFixed(2)
+                                    : "—"}
+                                </Bdi>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

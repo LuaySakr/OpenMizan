@@ -164,4 +164,71 @@ describe("OpenMizan App", () => {
     expect(badges.length).toBeGreaterThan(0);
     expect(badges[0].parentElement).toHaveAttribute("data-status", "PENDING_REVIEW");
   });
+
+  it("supports live on-demand US stock search and lookup when API is online", async () => {
+    window.history.pushState({}, "", "/");
+    const liveMsftReport = {
+      ...MOCK_REPORT,
+      data_origin: "LIVE_SEC_EDGAR_FETCH",
+      identity: {
+        ...MOCK_REPORT.identity,
+        cik: "0000789019",
+        instrument_id: "us-eq:0000789019:MSFT",
+        name_en: "MICROSOFT CORP",
+        symbols: [{ symbol: "MSFT", mic: "XNAS", effective_from: "2024-01-01" }],
+      },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/health")) {
+          return { ok: true, json: async () => ({ status: "ok", live_sec_enabled: true }) };
+        }
+        if (url.includes("/v1/instruments/coverage")) {
+          return { ok: true, json: async () => ({ families: [] }) };
+        }
+        if (url.includes("/v1/search")) {
+          return {
+            ok: true,
+            json: async () => ({
+              universe_size: 10000,
+              live_sec_enabled: true,
+              items: [
+                {
+                  slug: null,
+                  instrument_id: "us-eq:0000789019:MSFT",
+                  cik: "0000789019",
+                  symbol: "MSFT",
+                  name_en: "MICROSOFT CORP",
+                  mic: "XNAS",
+                  exchange_name: "Nasdaq",
+                  is_otc: false,
+                  instrument_family: "COMMON_EQUITY",
+                  verdict: null,
+                  data_origin: "SEC_EDGAR_ON_DEMAND",
+                  availability: "ON_DEMAND_SEC",
+                },
+              ],
+            }),
+          };
+        }
+        if (url.includes("/v1/lookup/MSFT")) {
+          return { ok: true, json: async () => liveMsftReport };
+        }
+        if (url.includes("index.json")) {
+          return { ok: true, json: async () => MOCK_INDEX };
+        }
+        return { ok: true, json: async () => MOCK_REPORT };
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("api-mode-badge")).toHaveTextContent(/Live US SEC EDGAR/i));
+    await user.type(screen.getByRole("searchbox"), "MSFT");
+    await waitFor(() => expect(screen.getByText("MSFT")).toBeInTheDocument());
+    await user.click(screen.getByText("MSFT"));
+    await waitFor(() => expect(screen.getByText("MICROSOFT CORP")).toBeInTheDocument());
+    expect(screen.getByTestId("report-origin")).toHaveTextContent(/Live fetched/i);
+  });
 });

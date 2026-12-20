@@ -1,7 +1,7 @@
 # OpenMizan Handoff
 
 - **Release**: `v0.1.0` (`#15`–`#28`) + 3 local ephemeral Docker runners (`#29`) shipped. Active wave: `T15`–`T18` (`#30`–`#33`) targeting `v0.2.0` live on-demand stock lookup & complete full-stack wiring.
-- **Active Task**: `T15` (`feat/t15-live-sec-lookup-and-api-cli-tests`, closes `#30`).
+- **Active Task**: `T16` (`feat/t16-fullstack-web-live-lookup-and-e2e`, closes `#31`). `T15` merged (`#34`).
 - **Verified Evidence Separation**:
   - **Real public-domain SEC EDGAR snapshots**: AAPL (`CIK0000320193`, `10-K` filed `2026-11-03`), JPM (`CIK0000019617`, deterministic `FAIL` on Clause `3/4/4` at `15.36%`), Vanguard Form `NPORT-P` (`0000036405-26-000663`, truncated verbatim to first 20 holdings with residual preserved).
   - **Offline demonstration / hand-calculated fixtures**: UK LSE / IFRS / GBP adapter proof (`DEMONSTRATION_FIXTURE_ONLY`), synthetic correction example, hand-calculated DCF/comps fixtures.

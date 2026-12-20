@@ -1,4 +1,4 @@
-.PHONY: check lint typecheck test policy demo web-check cdk-check
+.PHONY: check lint typecheck test policy demo dev web-check cdk-check
 
 PYTHON ?= .venv/bin/python
 RUFF ?= .venv/bin/ruff
@@ -22,6 +22,9 @@ test:
 
 demo:
 	$(PYTHON) scripts/generate_demo_bundle.py
+
+dev:
+	$(PYTHON) scripts/dev_fullstack.py
 
 web-check:
 	pnpm --dir apps/web run lint

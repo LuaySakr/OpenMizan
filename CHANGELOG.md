@@ -3,6 +3,16 @@
 All notable changes to OpenMizan are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-12-20
+
+### Added
+- `T23`: Added real public-domain `NVDA` (`CIK0001045810`) SEC EDGAR snapshot and 4 owner-reviewed (`LuaySakr`) `EvidenceCorrection` JSON records under `data/corrections/` (`3/4/1a`, `3/4/1b` EX-3.1 Article III, `3/4/4` `$2,300,000,000` gross interest income, `3/19` Q3 `63.85%` non-monetary assets), enabling real **`NVDA` `6/6` `PASS`** under strict `aaoifi-ss21` with a dated share price and Clause `3/4/6` purification.
+- `T23`: Added independent versioned ruleset `sec-quant-ss21` (`data/rules/sec_quantitative_ss21_v1.json`, `4` mandatory checks: `3/4/1-SIC`, `3/4/2`, `3/4/3`, `3/4/4-INT`), ruleset registry (`load_ruleset_by_id`, `list_available_rulesets`), negative-numerator guard (`negative_numerator_net_figure`), `GET /v1/rulesets`, `ruleset_id` API param, `app_version` in `GET /health`, `corrections/` in Lambda bundle, and CDK 10th route + `OPENMIZAN_CORRECTIONS_DIR`.
+- `T24`: Added bilingual Methodology/Ruleset Selector (`ruleset-selector`) in `ReportView` (with clear out-of-scope notice on `sec-quant-ss21`), clean fundamental metric formatting (`formatMetricDisplay`, preserving exact precision in JSON downloads), expanded Playwright E2E + axe coverage, and `v0.2.3` release.
+
+### Removed
+- `T23`: Removed the fictional `DEMO-PASS` fixture from published/web bundles so only real SEC EDGAR instruments appear.
+
 ## [0.2.2] - 2026-12-20
 
 ### Added

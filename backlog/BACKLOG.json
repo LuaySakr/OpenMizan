@@ -427,9 +427,9 @@
       "test_command": "make policy && make lint && make typecheck && .venv/bin/python scripts/check_reproducibility.py && .venv/bin/pytest packages/engine/tests && npm --prefix infra/cdk run test && npm --prefix infra/cdk run synth",
       "recommended_model_tier": "reasoning",
       "observed_model_usage": "Antigravity Plan+Execute native routing",
-      "status": "in_progress",
+      "status": "done",
       "issue_ref": "#46",
-      "pr_ref": null
+      "pr_ref": "#48"
     },
     {
       "id": "T24",
@@ -445,9 +445,9 @@
       "test_command": "make check && npm --prefix apps/web run test:e2e && npm --prefix infra/cdk run synth",
       "recommended_model_tier": "standard",
       "observed_model_usage": "Antigravity Plan+Execute native routing",
-      "status": "pending",
+      "status": "done",
       "issue_ref": "#47",
-      "pr_ref": null
+      "pr_ref": "#49"
     }
   ]
 }

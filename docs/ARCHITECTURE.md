@@ -33,7 +33,7 @@ Every report stamps five independent version axes:
 
 | Axis | Initial Value | Changes When |
 | --- | --- | --- |
-| `app_version` | `0.2.2` | Application / UI / CLI release (SemVer) |
+| `app_version` | `0.2.3` | Application / UI / CLI release (SemVer) |
 | `schema_version` | `1.0.0` | Canonical JSON report or API contract schema changes |
 | `rule_version` | `aaoifi-ss21-2026.1` | Declarative methodology thresholds or clauses change |
 | `data_version` | `2026.12` | Published snapshot bundle or mapping dictionary changes |

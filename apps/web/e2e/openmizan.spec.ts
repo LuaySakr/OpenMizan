@@ -170,7 +170,33 @@ test("live on-demand stock check fetches a brand-new ticker (MSFT) via API", asy
       symbols: [{ symbol: "MSFT", mic: "XNAS", effective_from: "2024-01-01" }],
     },
   };
-  await page.route("**/v1/lookup/MSFT*", (route) => route.fulfill({ json: msftReport }));
+  const msftQuantPass = {
+    ...msftReport,
+    ruleset_id: "sec-quant-ss21",
+    verdict: "PASS",
+    verdict_reasons: ["all_mandatory_checks_passed"],
+    coverage: {
+      ...msftReport.coverage,
+      verified_mandatory_checks: 4,
+      total_mandatory_checks: 4,
+      applicable_checks: 4,
+      unresolved_checks: 0,
+      pending_review_checks: 0,
+      price_dependent_checks_resolved: true,
+    },
+    checks: msftReport.checks.slice(0, 4).map((c: Record<string, unknown>) => ({
+      ...c,
+      status: "PASS",
+      unresolved_facts: [],
+    })),
+  };
+  await page.route("**/v1/lookup/*", (route) => {
+    const url = route.request().url();
+    if (url.includes("ruleset_id=sec-quant-ss21")) {
+      return route.fulfill({ json: msftQuantPass });
+    }
+    return route.fulfill({ json: msftReport });
+  });
 
   await page.goto("/");
   await expect(page.getByTestId("api-mode-badge")).toContainText("Live US SEC EDGAR");
@@ -179,4 +205,13 @@ test("live on-demand stock check fetches a brand-new ticker (MSFT) via API", asy
   await page.getByTestId("direct-lookup-btn").click();
   await expect(page.getByText("MICROSOFT CORP")).toBeVisible();
   await expect(page.getByTestId("report-origin")).toContainText("Live fetched");
+
+  // Switch ruleset selector to sec-quant-ss21 -> renders PASS with notice & 0 axe violations
+  await page.getByTestId("ruleset-selector").selectOption("sec-quant-ss21");
+  await expect(page.getByTestId("quant-ruleset-notice")).toBeVisible();
+  await expect(page.locator('[data-testid="verdict-badge"]')).toHaveAttribute("data-status", "PASS");
+  const axeQuant = await new AxeBuilder({ page }).analyze();
+  expect(
+    axeQuant.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+  ).toEqual([]);
 });

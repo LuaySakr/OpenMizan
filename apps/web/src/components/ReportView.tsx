@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { DcfComputationResponse, EvaluationReport, Lang } from "../types";
 import { t } from "../i18n/messages";
-import { computeDcfApi, evaluateManualPriceApi } from "../lib/api";
+import { computeDcfApi, evaluateManualPriceApi, lookupStockLive } from "../lib/api";
 import {
   evaluatePersonalFit,
   loadLocalPreferences,
@@ -39,6 +39,25 @@ function metricNumber(report: EvaluationReport, key: string): string {
   return "";
 }
 
+function formatMetricDisplay(raw: string, unit: string): string {
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return `${raw} ${unit}`.trim();
+  const abs = Math.abs(num);
+  if (unit === "ratio") {
+    return `${(num * 100).toFixed(2)}%`;
+  }
+  if (unit === "x") {
+    return `${num.toFixed(2)}x`;
+  }
+  if (abs >= 1_000_000_000) {
+    return `${(num / 1_000_000_000).toFixed(2)}B ${unit}`.trim();
+  }
+  if (abs >= 1_000_000) {
+    return `${(num / 1_000_000).toFixed(2)}M ${unit}`.trim();
+  }
+  return `${num.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${unit}`.trim();
+}
+
 export function ReportView({
   lang,
   report,
@@ -51,6 +70,8 @@ export function ReportView({
   const [appliedPrice, setAppliedPrice] = useState<number | null>(null);
   const [priceBusy, setPriceBusy] = useState(false);
   const [priceError, setPriceError] = useState<string | null>(null);
+  const [rulesetBusy, setRulesetBusy] = useState(false);
+  const [rulesetError, setRulesetError] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<PersonalPreferences>(() => loadLocalPreferences());
 
   const [dcfWacc, setDcfWacc] = useState("0.10");
@@ -139,18 +160,14 @@ export function ReportView({
     }
     setAppliedPrice(parsed);
     setPriceError(null);
-    if (
-      apiAvailable &&
-      onReportUpdated &&
-      report.data_origin !== "DEMONSTRATION_FIXTURE_ONLY" &&
-      (report.identity.cik || symbol)
-    ) {
+    if (apiAvailable && onReportUpdated && (report.identity.cik || symbol)) {
       setPriceBusy(true);
       try {
         const updated = await evaluateManualPriceApi(
           report.identity.cik ?? symbol,
           manualPrice,
           priceDate,
+          report.ruleset_id,
         );
         onReportUpdated(updated);
       } catch {
@@ -162,6 +179,36 @@ export function ReportView({
       } finally {
         setPriceBusy(false);
       }
+    }
+  };
+
+  const isEquityRulesetEligible = ["COMMON_EQUITY", "ADR", "REIT", "UNIT"].includes(
+    report.identity.instrument_family,
+  );
+
+  const handleRulesetChange = async (nextRuleset: string) => {
+    setRulesetError(null);
+    if (!apiAvailable || !onReportUpdated || !(report.identity.cik || symbol)) {
+      setRulesetError(t(lang, "rulesetOfflineNote"));
+      return;
+    }
+    setRulesetBusy(true);
+    try {
+      const updated = await lookupStockLive(
+        report.identity.cik ?? symbol,
+        appliedPrice !== null ? String(appliedPrice) : undefined,
+        appliedPrice !== null ? priceDate : undefined,
+        nextRuleset,
+      );
+      onReportUpdated(updated);
+    } catch {
+      setRulesetError(
+        lang === "ar"
+          ? "تعذّر تبديل منهجية الفحص حالياً."
+          : "Could not switch screening ruleset right now.",
+      );
+    } finally {
+      setRulesetBusy(false);
     }
   };
 
@@ -266,6 +313,31 @@ export function ReportView({
           <StatusBadge lang={lang} status={report.verdict} testId="verdict-badge" />
         </div>
         <p className="muted">{report.disclaimer[lang]}</p>
+
+        {isEquityRulesetEligible ? (
+          <div className="manual-price-controls" style={{ marginTop: "0.75rem" }}>
+            <label className="small" htmlFor="ruleset-selector">
+              <strong>{t(lang, "methodologyLabel")}:</strong>{" "}
+              <select
+                id="ruleset-selector"
+                value={report.ruleset_id}
+                disabled={rulesetBusy || !apiAvailable}
+                onChange={(e) => void handleRulesetChange(e.target.value)}
+                data-testid="ruleset-selector"
+              >
+                <option value="aaoifi-ss21">{t(lang, "rulesetStrictLabel")}</option>
+                <option value="sec-quant-ss21">{t(lang, "rulesetQuantLabel")}</option>
+              </select>
+            </label>
+            {rulesetBusy ? <span className="muted small">{t(lang, "loading")}</span> : null}
+          </div>
+        ) : null}
+        {report.ruleset_id === "sec-quant-ss21" ? (
+          <p className="warning-text" data-testid="quant-ruleset-notice">
+            {t(lang, "rulesetQuantNotice")}
+          </p>
+        ) : null}
+        {rulesetError ? <p className="warning-text">{rulesetError}</p> : null}
 
         <div className="coverage-box">
           <strong>{t(lang, "evidenceCoverage")}:</strong>{" "}
@@ -499,9 +571,7 @@ export function ReportView({
                 <li key={m.metric_key}>
                   <strong>{m.label[lang]}:</strong>{" "}
                   {m.value !== null ? (
-                    <Bdi>
-                      {m.value} {m.unit}
-                    </Bdi>
+                    <Bdi>{formatMetricDisplay(m.value, m.unit)}</Bdi>
                   ) : (
                     m.not_meaningful_reason?.[lang]
                   )}
